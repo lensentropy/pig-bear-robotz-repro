@@ -1,0 +1,22 @@
+PIG-BEAR STM32F103VET6 firmware size report
+generated            : 2026-12-28 22:10:19
+zig cc               : clang version 22.1.8
+Target: x86_64-unknown-windows-gnu
+Thread model: posix
+InstalledDir: C:/ProgramData/anaconda3/Lib/site-packages/ziglang
+target               : thumb-freestanding-eabi -mcpu=cortex_m3 -Os -nostdlib
+entry                : 0x08000159 (Reset_Handler)
+ELF machine          : 40 (40 = EM_ARM)
+
+section                  VMA     size(B)  flags
+.isr_vector     0x08000000         304  0x2
+.text           0x08000154       12388  0x16
+.ARM.exidx      0x080031B8          64  0x82
+.data           0x20000000           4  0x3
+.bss            0x20000004        1612  0x3
+
+FLASH image (.bin)   : 12796 bytes / 524288 bytes (2.44 %)
+RAM .data            : 4 bytes
+RAM .bss             : 1612 bytes
+RAM static total     : 1616 bytes / 65536 bytes (2.47 %), 4 KiB reserved for stack
+compiler warnings    : 0

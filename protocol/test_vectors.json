@@ -1,0 +1,416 @@
+{
+  "format": "pigbear-test-vectors-v1",
+  "protocol": "PigBear Link Protocol v1",
+  "generated_by": "tests/make_test_vectors.py using protocol/pigbear_protocol.py",
+  "endianness": "little",
+  "frame_layout": "AA 55 | VERSION(1) | TYPE(1) | SEQ(1) | LEN(1) | PAYLOAD(LEN) | CRC16(2 little, CCITT-FALSE over VERSION..PAYLOAD)",
+  "limits": {
+    "max_payload": 128,
+    "protocol_version": 1,
+    "command_timeout_ms": 500
+  },
+  "crc16": {
+    "algorithm": "CRC-16/CCITT-FALSE",
+    "poly": "0x1021",
+    "init": "0xFFFF",
+    "refin": false,
+    "refout": false,
+    "xorout": "0x0000",
+    "check_ascii": "123456789",
+    "check_ascii_hex": "313233343536373839",
+    "check": "0x29B1",
+    "check_int": 10673,
+    "vectors": [
+      {
+        "input_ascii": "",
+        "input_hex": "",
+        "crc": "0xFFFF",
+        "crc_int": 65535
+      },
+      {
+        "input_ascii": "123456789",
+        "input_hex": "313233343536373839",
+        "crc": "0x29B1",
+        "crc_int": 10673
+      },
+      {
+        "input_ascii": "A",
+        "input_hex": "41",
+        "crc": "0xB915",
+        "crc_int": 47381
+      },
+      {
+        "input_ascii": "",
+        "input_hex": "000102030405060708090a0b0c0d0e0f",
+        "crc": "0x3B37",
+        "crc_int": 15159
+      }
+    ]
+  },
+  "frames": {
+    "hello": {
+      "type": 1,
+      "type_name": "HELLO",
+      "seq": 0,
+      "payload_len": 8,
+      "payload_hex": "01010003001f0080",
+      "frame_hex": "aa550101000801010003001f00808099",
+      "fields": {
+        "protocol_version": 1,
+        "robot_class": 1,
+        "fw_major": 0,
+        "fw_minor": 3,
+        "fw_patch": 0,
+        "capabilities": 31,
+        "max_payload": 128,
+        "type": 1
+      }
+    },
+    "heartbeat": {
+      "type": 3,
+      "type_name": "HEARTBEAT",
+      "seq": 1,
+      "payload_len": 4,
+      "payload_hex": "40e20100",
+      "frame_hex": "aa550103010440e2010035f1",
+      "fields": {
+        "uptime_ms": 123456,
+        "type": 3
+      }
+    },
+    "telemetry": {
+      "type": 2,
+      "type_name": "TELEMETRY",
+      "seq": 2,
+      "payload_len": 38,
+      "payload_hex": "40e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff01000000",
+      "frame_hex": "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd",
+      "fields": {
+        "timestamp_ms": 123456,
+        "pitch_deg": -1.25,
+        "roll_deg": 0.5,
+        "yaw_rate_dps": 12.3,
+        "suspension_mm": [
+          60.0,
+          60.1,
+          59.8,
+          60.2
+        ],
+        "battery_mv": 12400,
+        "temperature_c": 25.5,
+        "humidity_pct": 55.6,
+        "gas_ppm": 12.3,
+        "wheel_rpm": [
+          10,
+          -10,
+          10,
+          -10
+        ],
+        "mode": 1,
+        "fault_flags": 0,
+        "link_rssi_dbm": 0,
+        "reserved": 0,
+        "type": 2
+      }
+    },
+    "command": {
+      "type": 4,
+      "type_name": "COMMAND",
+      "seq": 7,
+      "payload_len": 18,
+      "payload_hex": "0101f40106ffc8006aff58028a0226025802",
+      "frame_hex": "aa55010407120101f40106ffc8006aff58028a022602580212f5",
+      "fields": {
+        "mode_target": 1,
+        "command_flags": 1,
+        "linear_mps": 0.5,
+        "angular_rps": -0.25,
+        "pitch_target_deg": 2.0,
+        "roll_target_deg": -1.5,
+        "suspension_target_mm": [
+          60.0,
+          65.0,
+          55.0,
+          60.0
+        ],
+        "type": 4
+      }
+    },
+    "ack": {
+      "type": 5,
+      "type_name": "ACK",
+      "seq": 3,
+      "payload_len": 3,
+      "payload_hex": "070000",
+      "frame_hex": "aa550105030307000030fa",
+      "fields": {
+        "acked_seq": 7,
+        "status": 0,
+        "detail": 0,
+        "type": 5
+      }
+    },
+    "event": {
+      "type": 6,
+      "type_name": "EVENT",
+      "seq": 4,
+      "payload_len": 7,
+      "payload_hex": "02010034210000",
+      "frame_hex": "aa550106040702010034210000a356",
+      "fields": {
+        "level": 2,
+        "code": 1,
+        "value": 8500,
+        "type": 6
+      }
+    }
+  },
+  "frame_hex": {
+    "hello": "aa550101000801010003001f00808099",
+    "heartbeat": "aa550103010440e2010035f1",
+    "telemetry": "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd",
+    "command": "aa55010407120101f40106ffc8006aff58028a022602580212f5",
+    "ack": "aa550105030307000030fa",
+    "event": "aa550106040702010034210000a356"
+  },
+  "negative_frames": [
+    {
+      "name": "bad_crc",
+      "description": "TELEMETRY frame with the low CRC byte flipped (XOR 0x01)",
+      "frame_hex": "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cc",
+      "expected_error": "bad_crc"
+    },
+    {
+      "name": "bad_version",
+      "description": "CRC-valid frame whose VERSION byte is 0x02 instead of 0x01",
+      "frame_hex": "aa550203090440e201000234",
+      "expected_error": "bad_version"
+    },
+    {
+      "name": "bad_type",
+      "description": "CRC-valid frame with unknown TYPE 0x7F",
+      "frame_hex": "aa55017f0900d5bc",
+      "expected_error": "bad_type"
+    },
+    {
+      "name": "bad_length_too_large",
+      "description": "TELEMETRY header declares LEN=200 (> MAX_PAYLOAD 128)",
+      "frame_hex": "aa55010209c800010203040506070809990c",
+      "expected_error": "bad_length"
+    },
+    {
+      "name": "bad_length_mismatch",
+      "description": "HELLO payload is 7 bytes but HELLO requires LEN=8",
+      "frame_hex": "aa550101090701010003001f009713",
+      "expected_error": "bad_length"
+    },
+    {
+      "name": "bad_preamble",
+      "description": "First preamble byte changed from 0xAA to 0xAB",
+      "frame_hex": "ab550103010440e2010035f1",
+      "expected_error": "bad_preamble"
+    },
+    {
+      "name": "truncated",
+      "description": "TELEMETRY frame cut after 20 bytes",
+      "frame_hex": "aa550102022640e2010083ff32007b0058025902",
+      "expected_error": "bad_length"
+    }
+  ],
+  "stream_cases": [
+    {
+      "name": "garbage_then_split_frame",
+      "description": "4 garbage bytes (no AA 55) precede a TELEMETRY frame split across two chunks; recovered",
+      "chunks_hex": [
+        "deadbeefaa550102022640e2010083ff32007b005802590256025a",
+        "027030f609b8157b000a00f6ff0a00f6ff0100000038cd"
+      ],
+      "expected_frames_hex": [
+        "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd"
+      ],
+      "expected_stats": {
+        "frames_ok": 1,
+        "bad_crc": 0,
+        "bad_version": 0,
+        "bad_type": 0,
+        "bad_length": 0,
+        "garbage_bytes": 4,
+        "dropped_bytes": 0
+      }
+    },
+    {
+      "name": "byte_by_byte_sticky_frames",
+      "description": "HELLO + HEARTBEAT + TELEMETRY glued together, fed one byte per call",
+      "chunks_hex": [
+        "aa",
+        "55",
+        "01",
+        "01",
+        "00",
+        "08",
+        "01",
+        "01",
+        "00",
+        "03",
+        "00",
+        "1f",
+        "00",
+        "80",
+        "80",
+        "99",
+        "aa",
+        "55",
+        "01",
+        "03",
+        "01",
+        "04",
+        "40",
+        "e2",
+        "01",
+        "00",
+        "35",
+        "f1",
+        "aa",
+        "55",
+        "01",
+        "02",
+        "02",
+        "26",
+        "40",
+        "e2",
+        "01",
+        "00",
+        "83",
+        "ff",
+        "32",
+        "00",
+        "7b",
+        "00",
+        "58",
+        "02",
+        "59",
+        "02",
+        "56",
+        "02",
+        "5a",
+        "02",
+        "70",
+        "30",
+        "f6",
+        "09",
+        "b8",
+        "15",
+        "7b",
+        "00",
+        "0a",
+        "00",
+        "f6",
+        "ff",
+        "0a",
+        "00",
+        "f6",
+        "ff",
+        "01",
+        "00",
+        "00",
+        "00",
+        "38",
+        "cd"
+      ],
+      "expected_frames_hex": [
+        "aa550101000801010003001f00808099",
+        "aa550103010440e2010035f1",
+        "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd"
+      ],
+      "expected_stats": {
+        "frames_ok": 3,
+        "bad_crc": 0,
+        "bad_version": 0,
+        "bad_type": 0,
+        "bad_length": 0,
+        "garbage_bytes": 0,
+        "dropped_bytes": 0
+      }
+    },
+    {
+      "name": "corrupt_frame_between_good_frames",
+      "description": "HEARTBEAT + TELEMETRY(bad CRC) + COMMAND in one write; bad frame rejected, both good frames recovered",
+      "chunks_hex": [
+        "aa550103010440e2010035f1aa550102022640e20100",
+        "83ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038ccaa55010407120101f40106ffc8006aff58028a022602580212f5"
+      ],
+      "expected_frames_hex": [
+        "aa550103010440e2010035f1",
+        "aa55010407120101f40106ffc8006aff58028a022602580212f5"
+      ],
+      "expected_stats": {
+        "frames_ok": 2,
+        "bad_crc": 1,
+        "bad_version": 0,
+        "bad_type": 0,
+        "bad_length": 0,
+        "garbage_bytes": 45,
+        "dropped_bytes": 1
+      }
+    },
+    {
+      "name": "bad_header_fields_then_good",
+      "description": "bad VERSION + unknown TYPE + wrong LEN (all CRC-valid) followed by a good HEARTBEAT",
+      "chunks_hex": [
+        "aa550203090440e201000234aa55017f0900d5bcaa550101090701010003001f009713aa550103010440e2010035f1"
+      ],
+      "expected_frames_hex": [
+        "aa550103010440e2010035f1"
+      ],
+      "expected_stats": {
+        "frames_ok": 1,
+        "bad_crc": 0,
+        "bad_version": 1,
+        "bad_type": 1,
+        "bad_length": 1,
+        "garbage_bytes": 32,
+        "dropped_bytes": 3
+      }
+    },
+    {
+      "name": "nested_pseudo_preamble_resync",
+      "description": "garbage 00 AA 55 99 99 before a good TELEMETRY; parser resynchronises on the real AA 55",
+      "chunks_hex": [
+        "00aa559999aa550102",
+        "022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd"
+      ],
+      "expected_frames_hex": [
+        "aa550102022640e2010083ff32007b005802590256025a027030f609b8157b000a00f6ff0a00f6ff0100000038cd"
+      ],
+      "expected_stats": {
+        "frames_ok": 1,
+        "bad_crc": 0,
+        "bad_version": 1,
+        "bad_type": 0,
+        "bad_length": 0,
+        "garbage_bytes": 4,
+        "dropped_bytes": 1
+      }
+    },
+    {
+      "name": "false_header_then_real_frame_resync",
+      "description": "truncated fake TELEMETRY header + real HEARTBEAT + 40 zero bytes; first candidate fails CRC, real frame recovered",
+      "chunks_hex": [
+        "aa5501020026aa5501030104",
+        "40e2010035f100000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "expected_frames_hex": [
+        "aa550103010440e2010035f1"
+      ],
+      "expected_stats": {
+        "frames_ok": 1,
+        "bad_crc": 1,
+        "bad_version": 0,
+        "bad_type": 0,
+        "bad_length": 0,
+        "garbage_bytes": 45,
+        "dropped_bytes": 1
+      }
+    }
+  ]
+}
