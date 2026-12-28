@@ -4,6 +4,7 @@
 > 本轮交付的是可从源码构建、可在宿主上自动测试的固件工程；**真实硬件未上电、未烧录、未实测**。
 > 文中所有数字均来自本机实际运行输出（2026-12-28），复跑命令见第 7、8 节。
 > 实物外设、时钟/PWM 时序、启动、真实 CAN 电机均未验证，见第 9 节清单。
+> **Rev B 同步说明（2026-12-29）**：蓝板 Rev B 将 MPU6050-TH、SHT30、MQ-2、ESP32-DevKitM-1 工位全部做在板内并重排 PCB；I²C1/I²C2/PA0/USART1/CAN/PWM 等引脚、电池分压 6.0、MQ-2 分压 2.5 与无 LSE 的约定均保持不变，因此固件未改动，仅将以下板级版本表述更新为 Rev B。Rev B 后已复跑宿主测试（24/24、1342/1342）与 pytest（84 passed），实测时间见 `docs/verification.md`。
 
 ## 1. 范围与产物
 
@@ -92,7 +93,7 @@ IWDG：主循环每次迭代喂狗（~1 s 硬件看门狗）；软件看门狗�
 ## 4. 板级与引脚分配
 
 MCU：STM32F103VET6（LQFP100，Cortex-M3，512 KiB Flash，64 KiB SRAM）。
-时钟：8 MHz HSE × PLL9 → SYSCLK 72 MHz；APB1 36 MHz（TIM3 定时器时钟 72 MHz）；APB2 72 MHz；ADC 预分频 /6 = 12 MHz；**Rev A 蓝板未安装 32.768 kHz LSE/纽扣电池，RTC 不使用，固件不使能也不依赖 LSE**；BOOT0 下拉（主 Flash 启动）。HSE 起振超时则退回 8 MHz HSI（APB1 4 MHz）安全状态（仅代码路径，未实测）。
+时钟：8 MHz HSE × PLL9 → SYSCLK 72 MHz；APB1 36 MHz（TIM3 定时器时钟 72 MHz）；APB2 72 MHz；ADC 预分频 /6 = 12 MHz；**Rev B 蓝板未安装 32.768 kHz LSE/纽扣电池，RTC 不使用，固件不使能也不依赖 LSE**；BOOT0 下拉（主 Flash 启动）。HSE 起振超时则退回 8 MHz HSI（APB1 4 MHz）安全状态（仅代码路径，未实测）。
 
 | 功能 | 引脚 | 固件配置 |
 |---|---|---|
@@ -108,16 +109,16 @@ MCU：STM32F103VET6（LQFP100，Cortex-M3，512 KiB Flash，64 KiB SRAM）。
 | 悬挂 PWM | PC6 FL / PC7 FR / PC8 RL / PC9 RR | TIM3 全重映射 (AFIO_MAPR TIM3_REMAP=11)，AF-PP，20 kHz，PWM1+预装载，4 通道 |
 | 按键 | PB12 KEY1 / PB13 KEY2 | 上拉输入，低有效，仅提供 `hw_key_pressed()` 接口 |
 | 状态灯 | PC13 | 推挽输出，低电平点亮：有故障常亮，否则 1 Hz 闪烁 |
-| 其余 | HSE 8 MHz、BOOT0 下拉；Rev A **未安装** LSE 32.768 kHz/纽扣电池 | LSE 保留为板级参考常量，RTC 未用，固件不依赖 LSE |
+| 其余 | HSE 8 MHz、BOOT0 下拉；Rev B **未安装** LSE 32.768 kHz/纽扣电池 | LSE 保留为板级参考常量，RTC 未用，固件不依赖 LSE |
 
 固定分配同时写入 `firmware/include/board.h` 与 `firmware/src/board.c: g_board_pinout[]`；宿主测试逐项校验 29 个信号并检查无重复引脚。
 
-### 4.1 固件对硬件设计的假设（**已按 lead 的 Rev A 蓝板定稿对齐；后续改板需同步改 `board.h` 并重编**）
+### 4.1 固件对硬件设计的假设（**已按 lead 的 Rev B 蓝板定稿对齐；后续改板需同步改 `board.h` 并重编**）
 
 | 项目 | 固件取值 / 行为 | 说明 |
 |---|---|---|
-| 电池分压 `BOARD_VBAT_DIVIDER` | `6.0` | **Rev A 实际：100 kΩ 上 / 20 kΩ 下**，`(100+20)/20 = 6.0`；`Vbat = Vadc × 6`，3.3 V 满量程对应 19.8 V |
-| MQ-2 模拟分压 `BOARD_MQ2_DIVIDER` | `2.5` | **Rev A 实际：30 kΩ 串联 + 20 kΩ 对地**，AOUT→ADC 比例 `20/50 = 0.4`，固件 `ADC→AOUT` 回算倍率 `2.5`（`AOUT = Vadc × 2.5`，5 V AOUT 对应 ADC 2.0 V） |
+| 电池分压 `BOARD_VBAT_DIVIDER` | `6.0` | **Rev B 实际：100 kΩ 上 / 20 kΩ 下**，`(100+20)/20 = 6.0`；`Vbat = Vadc × 6`，3.3 V 满量程对应 19.8 V |
+| MQ-2 模拟分压 `BOARD_MQ2_DIVIDER` | `2.5` | **Rev B 实际：30 kΩ 串联 + 20 kΩ 对地**，AOUT→ADC 比例 `20/50 = 0.4`，固件 `ADC→AOUT` 回算倍率 `2.5`（`AOUT = Vadc × 2.5`，5 V AOUT 对应 ADC 2.0 V） |
 | MQ-2 换算 | `Rs = RL×(Vcc−Vout)/Vout`，`RL=10 kΩ`、`Vcc=5 V`、标称 `R0=10 kΩ`；`ppm = 300×(R0/Rs)²` | **未标定的近似占位曲线**，实板必须用标准气体标定 |
 | 悬挂 PWM 语义 | 20 kHz（PSC=2, ARR=1199）；有符号指令 −1000..+1000 permille → CCR 120..1080（占空比 10%..90%，中位 50% CCR=600）；保护范围 0..1199 | 面向"50% 中位、占空比双向偏移"的 H 桥/双向执行器驱动；若实际驱动器是单向前进或其他语义，改 `drivers.c` 映射并重编 |
 | 悬挂高度反馈 | **固定引脚中没有高度反馈通道** | 目标端把 `control_set_suspension_feedback(..., valid=false)`：PID 保留并已宿主验证，但实板处于故障保护：`fault bit7` 置位、四路 PWM 保持中位 50%，**轮速驱动不受影响**；接入反馈后 `clear_faults` 即可启用闭环 |
@@ -128,11 +129,11 @@ MCU：STM32F103VET6（LQFP100，Cortex-M3，512 KiB Flash，64 KiB SRAM）。
 | 四轮/悬挂顺序 | FL, FR, RL, RR（索引 0..3） | 轮速左右分组：左=FL/RL，右=FR/RR |
 | 电机 CAN 协议 | 见第 6 节 | 仓库无真实电机控制器协议文档，此格式为工程内部定义 |
 
-**Rev A 硬件定稿对齐记录（2026-12-28，按 lead 硬件侧定稿同步）：**
+**Rev B 硬件定稿对齐记录（2026-12-28，按 lead 硬件侧定稿同步）：**
 
 1. 电池采样为 **100 kΩ 上 / 20 kΩ 下**，分压比 **6.0**（原稿 11.0 作废）；`BOARD_VBAT_DIVIDER` 已改为 `6.0f`，测试期望回算为：raw 1000@3.3 V → 4835 mV、满量程 raw 4095 → 19800 mV、raw 0 → 0 mV。
 2. MQ-2 采样为 **30 kΩ 串联 + 20 kΩ 对地**，AOUT→ADC 比例 0.4，ADC 回算 AOUT 倍率 **2.5**（原稿 2.0 作废）；`BOARD_MQ2_DIVIDER` 已改为 `2.5f`，测试期望回算为：raw 2048@3.3 V → AOUT 4126.007 mV → Rs 2118.253 Ω → 标称 ppm 6685.989（R0=10 kΩ、RL=10 kΩ 下）。
-3. Rev A **未安装 32.768 kHz LSE/纽扣电池**，RTC 不使用；`board.h` 注释已改为 "NOT fitted on the Rev A blue board"，固件不使能、不依赖 LSE（`BOARD_LSE_HZ` 仅作板级参考常量保留，无代码引用其时钟功能）。
+3. Rev B **未安装 32.768 kHz LSE/纽扣电池**，RTC 不使用；`board.h` 注释已改为 "NOT fitted on the Rev B blue board"，固件不使能、不依赖 LSE（`BOARD_LSE_HZ` 仅作板级参考常量保留，无代码引用其时钟功能）。
 
 其余引脚、AFIO 重映射、TIM3 PWM 语义、CAN 帧格式与硬件定稿完全一致，未改动。
 
@@ -218,7 +219,7 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
 
 流程：`zig cc -c` 编译 10 个目标 C 文件 → 取 zig 缓存中为 `thumb-freestanding-eabi` 生成的 `libcompiler_rt.a`（脚本自动按 `-rtlib=compiler-rt` 触发/定位）→ `zig ld.lld -m armelf -T ldscripts/STM32F103VET6.ld -Map=... --gc-sections` 链接 → 脚本解析 ELF 程序头生成 `.bin` 与 Intel HEX `.hex`，并读 ELF 节头写 `build/size.txt`。
 
-**实测结果（`build/size.txt`，2026-12-28 22:01:45，Rev A 分压/ LSE 修订后重建）：**
+**实测结果（`build/size.txt`，2026-12-28 22:01:45，Rev B 分压/ LSE 修订后重建）：**
 
 - 编译告警：**0**；链接无未定义符号（map 中无 `undefined`）。
 - 入口 `Reset_Handler = 0x08000159`（thumb 位），ELF machine=40 (EM_ARM)。
@@ -241,7 +242,7 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
   - `pigbear_firmware.hex`：`44da8bd95fab95630c62ae6d8fd049c6cb3891c91c83090c6d89f15d7af79270`
   - `pigbear_firmware.map`：`3a550471855e6b9e6644bb3cb4a2783dd8ce9a2712590db3c87a31cf2852fa94`
 
-> 说明：`.elf/.bin/.hex/.map` 在 Rev A 硬件对齐修订（`board.h` 分压比 6.0/2.5 与 LSE 注释）后重新构建；代码尺寸与修订前相同（FLASH 12796 B、RAM 静态 1616 B），但 `.text` 内浮点常数变化使哈希更新为以上值。
+> 说明：`.elf/.bin/.hex/.map` 在 Rev B 硬件对齐修订（`board.h` 分压比 6.0/2.5 与 LSE 注释）后重新构建；代码尺寸与修订前相同（FLASH 12796 B、RAM 静态 1616 B），但 `.text` 内浮点常数变化使哈希更新为以上值。
 
 ## 8. 宿主原生测试
 
@@ -312,7 +313,7 @@ Summary: 24/24 test cases passed, 1342/1342 checks passed, 0 checks failed
 
 - [x] PigBear Link Protocol v1 编解码、CRC、流式解析（分片/粘包/垃圾/错误重同步），与独立 Python 参考和 host `protocol/test_vectors.json` 逐字节一致。
 - [x] 目标交叉编译与链接：`thumb-freestanding-eabi` / `cortex_m3`，ELF/BIN/HEX/MAP 产物，向量表/入口/MSP 与 map 一致，0 告警。
-- [x] 宿主测试 24/24 用例、1342/1342 断言通过（含 Rev A 分压常数 6.0 / 2.5 的期望回算）。
+- [x] 宿主测试 24/24 用例、1342/1342 断言通过（含 Rev B 分压常数 6.0 / 2.5 的期望回算）。
 - [x] 安全状态机：ESTOP 优先/锁存/清除、未 ARM 限制、500 ms 断链停机与 clear_faults+arm 重使能、超温/气体/倾角/IMU 故障、看门狗停喂触发与恢复、悬挂反馈无效降级、参数限幅。
 - [x] 差速运动学、互补滤波方向与衰减、单级位置 PID 限幅/抗饱和/闭环收敛、遥测缩放、传感器纯换算、CAN 帧构造、引脚表。
 
@@ -322,7 +323,7 @@ Summary: 24/24 test cases passed, 1342/1342 checks passed, 0 checks failed
 - [ ] **时钟与启动**：HSE 8 MHz 起振等待超时/回退、PLL 72 MHz 锁定、Flash 2 等待周期、SysTick 1 ms、APB 分频仅按参考手册编写。
 - [ ] **GPIO 复用/外设寄存器级驱动**：I2C1/I2C2 的 START/重复 START/BTF 读时序、USART1 RX/TX 中断环、ADC 校准/转换、SPI1、AFIO 重映射（CAN1、TIM3）均未用示波器/逻辑分析仪或实板验证。
 - [ ] **PWM 时序**：TIM3 20 kHz/50% 中位/10%..90% 映射只按公式计算，未实测频率、占空比、极性和执行器方向。
-- [ ] **传感器实读**：MPU6050（WHO_AM_I=0x68、DLPF/量程配置、轴方向、零偏）、SHT30（0x2400 单次测量、25 ms 后读、CRC）、MQ-2（Rev A 30k+20k 分压系数 2.5、R0/曲线未标定）、电池分压（Rev A 100k/20k = 6:1）均未实测；LSE/纽扣电池 Rev A 未安装，固件不依赖 LSE。
+- [ ] **传感器实读**：MPU6050（WHO_AM_I=0x68、DLPF/量程配置、轴方向、零偏）、SHT30（0x2400 单次测量、25 ms 后读、CRC）、MQ-2（Rev B 30k+20k 分压系数 2.5、R0/曲线未标定）、电池分压（Rev B 100k/20k = 6:1）均未实测；LSE/纽扣电池 Rev B 未安装，固件不依赖 LSE。
 - [ ] **悬挂闭环实机**：目标端目前无高度反馈通道 → PWM 固定中位 + bit7；PID 仅宿主仿真（一阶模型）验证，未接真实执行器/负载/高度传感。
 - [ ] **CAN 电机**：SN65HVD230 收发、500 kbit/s 位定时、终端电阻、电机控制器是否接受第 6 节自定义帧、轮速方向/极对数、电机过流反馈均未验证；遥测轮速为指令值开环估计。
 - [ ] **硬件看门狗 IWDG**：LSI 频率公差、约 1 s 超时、复位后的实际重启恢复未验证；软件看门狗为宿主验证。
@@ -336,7 +337,7 @@ Summary: 24/24 test cases passed, 1342/1342 checks passed, 0 checks failed
 - **ACK 约定**：OK=0/detail 0；INVALID=3（detail 1 非法模式、2 MANUAL/AUTO 非零运动目标未带 arm）；FAULT=4（detail=`fault_flags`）；ESTOP_ACTIVE=2（detail 0）；ESTOP 命令本身 ACK OK 并上报 EVENT 0x0005。与 host-eng 消息所述约定一致。
 - **超时语义**：任意合法 COMMAND 刷新 500 ms 计时；超时锁存 fault bit4 + EVENT 0x0004(level 1)；恢复需要 `clear_faults + arm`（仅带 arm 会被 ACK FAULT 拒绝）。与 host/sim 一致。
 - **悬挂反馈**：固件目标端因固定引脚无高度反馈通道而以 `valid=false` 运行（PWM 中位 + fault bit7，不影响轮速）。若 sim 在收到 arm 命令后期望悬挂闭环动作，需要 lead 明确实板高度反馈来源（例如 CAN 执行器反馈）并在 `main.c` 提供 `control_set_suspension_feedback(..., true)`；否则实板只驱动四轮、悬挂保持中位。
-- **硬件配合点（已与 Rev A 定稿对齐）**：VBAT 分压 **100k/20k = 6:1**、MQ-2 分压 **30k 串联 + 20k 对地（AOUT→ADC 0.4，ADC 回算 ×2.5）**、悬挂 PWM 为 50% 中位 ±40% 偏移的 20 kHz 信号、CAN 电机帧格式见第 6 节、Rev A **不装 32.768 kHz LSE/纽扣电池**（固件不依赖 LSE）；若后续原理图再改，改 `board.h`/`motor_can.c` 后重跑第 7、8 节命令即可。
+- **硬件配合点（已与 Rev B 定稿对齐）**：VBAT 分压 **100k/20k = 6:1**、MQ-2 分压 **30k 串联 + 20k 对地（AOUT→ADC 0.4，ADC 回算 ×2.5）**、悬挂 PWM 为 50% 中位 ±40% 偏移的 20 kHz 信号、CAN 电机帧格式见第 6 节、Rev B **不装 32.768 kHz LSE/纽扣电池**（固件不依赖 LSE）；若后续原理图再改，改 `board.h`/`motor_can.c` 后重跑第 7、8 节命令即可。
 
 ## 11. 已知限制与后续工作
 

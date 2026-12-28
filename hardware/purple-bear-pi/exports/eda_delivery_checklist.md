@@ -1,17 +1,17 @@
 # 交付检查报告
 
-- 开始：2026-12-28T14:06:21.377Z
-- 结束：2026-12-28T14:06:29.693Z
+- 开始：2026-12-28T16:58:08.958Z
+- 结束：2026-12-28T16:58:15.879Z
 - 结论：PASS（可以下单，仍需用户确认）
-- 原理图页：b5676ec052418fad
-- PCB：14e24a9423661c1a
+- 原理图页：f0b98a7640f88860
+- PCB：b131418b273d902b
 
 | 步骤 | 文档 | 结果 | 说明 |
 |---|---|---|---|
 | netlist-erc | schematic | PASS | {"pass":7,"fail":0,"warn":2,"skip":5} |
-| bom | schematic | PASS | {"rows":12} |
-| pcb-audit | pcb | PASS | {"violations":0,"warnings":1,"drc":{"ran":true,"reason":null,"violationCount":0}} |
-| gerber | pcb | PASS | {"bytes":90078} |
+| bom | schematic | PASS | {"rows":15} |
+| pcb-audit | pcb | PASS | {"violations":0,"warnings":0,"drc":{"ran":true,"reason":null,"violationCount":0}} |
+| gerber | pcb | PASS | {"bytes":107893} |
 
 ## 电气检查（eda_netlist_erc）
 
@@ -33,9 +33,8 @@
 ## PCB 审计
 
 - 违规：0
-- 警告：1
-  - (warn) mounting-hole：No non-plated mounting hole on a board wider than 1200 mil: add 3.2 mm holes in the corners.
+- 警告：0
 
 ## 制造文件
 
-- Gerber：90078 字节
+- Gerber：107893 字节
