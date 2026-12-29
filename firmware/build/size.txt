@@ -1,5 +1,5 @@
 PIG-BEAR STM32F103VET6 firmware size report
-generated            : 2026-12-29 11:23:13
+generated            : 2026-12-29 12:20:38
 zig cc               : clang version 22.1.8
 Target: x86_64-unknown-windows-gnu
 Thread model: posix

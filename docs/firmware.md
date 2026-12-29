@@ -242,7 +242,7 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
   - `pigbear_firmware.hex`：`f9dcd29c5f53da06502fd533e823a8bd952510db6a78625c47d937b2be683adc`
   - `pigbear_firmware.map`：`59a63cf3dfc47db39db4281ea514bed4612d885af23ee54f2d2f71c81bc11222`
 
-> 说明：Rev C 驱动/队列/MQ-2/PWM 纯函数抽取后重新构建（2026-12-29 11:23:13）；`.text` 13408 B、FLASH 13828 B、静态 RAM 1832 B；旧构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
+> 说明：Rev C 驱动/队列/MQ-2/PWM 纯函数抽取后于 2026-12-29 12:20:38 重新构建复核（二进制内容与哈希一致）；`.text` 13408 B、FLASH 13828 B、静态 RAM 1832 B；旧构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
 
 ## 8. 宿主原生测试
 
