@@ -1,7 +1,7 @@
 # 交付检查报告
 
-- 开始：2026-12-29T04:19:21.563Z
-- 结束：2026-12-29T04:19:34.567Z
+- 开始：2026-12-29T06:42:02.054Z
+- 结束：2026-12-29T06:42:10.483Z
 - 结论：PASS（可以下单，仍需用户确认）
 - 原理图页：4563bb2d0ab10bdc
 - PCB：3e6588c8d8e93cf7
@@ -11,12 +11,12 @@
 | netlist-erc | schematic | PASS | {"pass":11,"fail":0,"warn":4,"skip":0} |
 | bom | schematic | PASS | {"rows":43} |
 | pcb-audit | pcb | PASS | {"violations":0,"warnings":2,"drc":{"ran":true,"reason":null,"violationCount":0}} |
-| gerber | pcb | PASS | {"bytes":284840} |
+| gerber | pcb | PASS | {"bytes":284826} |
 
 ## 电气检查（eda_netlist_erc）
 
 - [pass] duplicate-designator：every designator is unique
-- [warn] unconnected-pin：71 pin(s) are on no net (mark unused pins with eda_set_no_connect or wire them)
+- [warn] unconnected-pin：72 pin(s) are on no net (mark unused pins with eda_set_no_connect or wire them)
 - [pass] dangling-net：every net has at least two endpoints
 - [pass] ground-net：ground net GND has 84 pins
 - [pass] shorted-component：no component has all pins on one net
@@ -40,4 +40,4 @@
 
 ## 制造文件
 
-- Gerber：284840 字节
+- Gerber：284826 字节
