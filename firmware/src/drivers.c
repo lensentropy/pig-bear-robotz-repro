@@ -51,6 +51,7 @@
 #define IWDG_KR          REG32(IWDG_BASE + 0x00u)
 #define IWDG_PR          REG32(IWDG_BASE + 0x04u)
 #define IWDG_RLR         REG32(IWDG_BASE + 0x08u)
+#define IWDG_SR          REG32(IWDG_BASE + 0x0Cu)
 
 /* USART */
 #define USART1_SR        REG32(USART1_BASE + 0x00u)
@@ -103,10 +104,6 @@
 #define CAN_MSR          REG32(CAN1_BASE + 0x04u)
 #define CAN_TSR          REG32(CAN1_BASE + 0x08u)
 #define CAN_BTR          REG32(CAN1_BASE + 0x1Cu)
-#define CAN_TIR0         REG32(CAN1_BASE + 0x180u)
-#define CAN_TDTR0        REG32(CAN1_BASE + 0x184u)
-#define CAN_TDLR0        REG32(CAN1_BASE + 0x188u)
-#define CAN_TDHR0        REG32(CAN1_BASE + 0x18Cu)
 #define CAN_FMR          REG32(CAN1_BASE + 0x200u)
 #define CAN_FM1R         REG32(CAN1_BASE + 0x204u)
 #define CAN_FS1R         REG32(CAN1_BASE + 0x20Cu)
@@ -120,7 +117,6 @@ static uint32_t s_sysclk_hz = 8000000u;
 static uint32_t s_pclk1_hz = 8000000u;
 static uint32_t s_pclk2_hz = 8000000u;
 static uint32_t s_tim3_clk_hz = 8000000u;
-static bool s_hse_ok = false;
 
 static void clock_init(void)
 {
@@ -130,16 +126,20 @@ static void clock_init(void)
     RCC_CR |= (1u << 0); /* HSION */
     for (uint32_t t = 0; t < 0x20000u && !(RCC_CR & (1u << 1)); ++t) {
     }
+
+    /* Program prescalers before starting HSE/PLL.  Keeping these settings on
+     * the HSI fallback path is essential: PPRE1=/2 means the real PCLK1 is
+     * 4 MHz, not the 8 MHz reset value.  HPRE=/1, PPRE1=/2, PPRE2=/1,
+     * ADCPRE=/6, PLLSRC=HSE, PLLMUL=x9. */
+    RCC_CFGR = (RCC_CFGR & ~((0xFu << 4) | (0x7u << 8) | (0x7u << 11) |
+                             (0x3u << 14) | (1u << 16) | (0xFu << 18))) |
+               (0u << 4) | (4u << 8) | (0u << 11) | (2u << 14) |
+               (1u << 16) | (7u << 18);
+
     RCC_CR |= (1u << 16); /* HSEON */
     for (uint32_t t = 0; t < 0x40000u && !(RCC_CR & (1u << 17)); ++t) {
     }
     if (RCC_CR & (1u << 17)) {
-        s_hse_ok = true;
-        /* HPRE=/1, PPRE1=/2, PPRE2=/1, ADCPRE=/6, PLLSRC=HSE, PLLMUL=x9 */
-        RCC_CFGR = (RCC_CFGR & ~((0xFu << 4) | (0x7u << 8) | (0x7u << 11) |
-                                 (0x3u << 14) | (1u << 16) | (0xFu << 18))) |
-                   (0u << 4) | (4u << 8) | (0u << 11) | (2u << 14) |
-                   (1u << 16) | (7u << 18);
         RCC_CR |= (1u << 24); /* PLLON */
         for (uint32_t t = 0; t < 0x40000u && !(RCC_CR & (1u << 25)); ++t) {
         }
@@ -155,8 +155,12 @@ static void clock_init(void)
             }
         }
     }
-    if (s_sysclk_hz == 8000000u) {
-        /* HSE/PLL failure fallback: stay on 8 MHz HSI, APB1 = /2, ADC = /2. */
+    if (((RCC_CFGR >> 2) & 3u) != 2u) {
+        /* HSE/PLL failure fallback: force SW=HSI and rely on the prescalers
+         * programmed above (PCLK1=4 MHz, PCLK2=8 MHz, TIM3=8 MHz). */
+        RCC_CFGR &= ~3u;
+        for (uint32_t t = 0; t < 0x40000u && ((RCC_CFGR >> 2) & 3u) != 0u; ++t) {
+        }
         s_sysclk_hz = 8000000u;
         s_pclk1_hz = 4000000u;
         s_pclk2_hz = 8000000u;
@@ -293,7 +297,8 @@ uint32_t hw_uart1_init(void)
 
 void hw_uart2_init(void)
 {
-    const uint32_t brr = (s_pclk2_hz + BOARD_USART2_BAUD / 2u) / BOARD_USART2_BAUD;
+    /* USART2 is clocked from APB1 (PCLK1), not APB2. */
+    const uint32_t brr = (s_pclk1_hz + BOARD_USART2_BAUD / 2u) / BOARD_USART2_BAUD;
     USART2_BRR = brr;
     USART2_CR1 = (1u << 13) | (1u << 3) | (1u << 2); /* UE | TE | RE */
 }
@@ -419,7 +424,10 @@ static bool i2c_wait_idle(uint32_t base)
     return false;
 }
 
-static bool i2c_start(uint32_t base, uint8_t addr7, bool read)
+/* Issues START + address.  For a single-byte read, ACK must be cleared
+ * before ADDR is cleared (STM32F1 RM0008 master-receiver sequence); the
+ * caller then only has to program STOP, wait RXNE and read DR. */
+static bool i2c_start(uint32_t base, uint8_t addr7, bool read, bool single_read)
 {
     uint32_t cr1 = REG32(base + 0x00u);
     cr1 |= I2C_CR1_START | I2C_CR1_ACK;
@@ -436,6 +444,10 @@ static bool i2c_start(uint32_t base, uint8_t addr7, bool read)
             return false;
         }
         if (sr1 & I2C_SR1_ADDR) {
+            if (single_read) {
+                /* NACK this byte: clear ACK before clearing ADDR. */
+                REG32(base + 0x00u) &= ~I2C_CR1_ACK;
+            }
             /* Clear ADDR by reading SR1 then SR2. */
             (void)REG32(base + 0x14u);
             (void)REG32(base + 0x18u);
@@ -467,11 +479,23 @@ static bool i2c_write_bytes(uint32_t base, const uint8_t *data, uint8_t len)
     return true;
 }
 
-/* Master receiver for len >= 2 (all call sites use 6 or 14 bytes). */
+/* Master receiver for len >= 1.  len == 1 expects i2c_start(..., true) to
+ * have NACKed the byte already; len >= 2 uses the BTF/2-byte tail sequence. */
 static bool i2c_read_bytes(uint32_t base, uint8_t *data, uint8_t len)
 {
-    if (len < 2u) {
+    if (data == NULL || len == 0u) {
         return false;
+    }
+    if (len == 1u) {
+        uint32_t cr1 = REG32(base + 0x00u);
+        cr1 &= ~I2C_CR1_ACK;
+        cr1 |= I2C_CR1_STOP;
+        REG32(base + 0x00u) = cr1;
+        if (!i2c_wait(base, I2C_SR1_RXNE)) {
+            return false;
+        }
+        data[0] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+        return true;
     }
     for (uint8_t i = 0; i + 2u < len; ++i) {
         if (!i2c_wait(base, I2C_SR1_RXNE)) {
@@ -497,47 +521,58 @@ static bool i2c_read_bytes(uint32_t base, uint8_t *data, uint8_t len)
 
 bool hw_i2c_write(uint8_t bus, uint8_t addr7, const uint8_t *data, uint8_t len)
 {
+    if (data == NULL || len == 0u) {
+        return false;
+    }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, false);
+    bool ok = i2c_start(base, addr7, false, false);
     if (ok) {
         ok = i2c_write_bytes(base, data, len);
     }
     i2c_stop(base);
-    (void)i2c_wait_idle(base);
-    return ok;
+    const bool idle_ok = i2c_wait_idle(base);
+    return ok && idle_ok;
 }
 
 bool hw_i2c_read(uint8_t bus, uint8_t addr7, uint8_t *data, uint8_t len)
 {
+    if (data == NULL || len == 0u) {
+        return false;
+    }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, true);
+    bool ok = i2c_start(base, addr7, true, len == 1u);
     if (ok) {
         ok = i2c_read_bytes(base, data, len);
-    } else {
+    }
+    if (!ok) {
         i2c_stop(base);
     }
-    (void)i2c_wait_idle(base);
-    return ok;
+    const bool idle_ok = i2c_wait_idle(base);
+    return ok && idle_ok;
 }
 
 bool hw_i2c_write_read(uint8_t bus, uint8_t addr7, const uint8_t *tx, uint8_t tx_len,
                        uint8_t *rx, uint8_t rx_len)
 {
+    if (tx == NULL || tx_len == 0u || rx == NULL || rx_len == 0u) {
+        return false;
+    }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, false);
+    bool ok = i2c_start(base, addr7, false, false);
     if (ok) {
         ok = i2c_write_bytes(base, tx, tx_len);
     }
     if (ok) {
-        ok = i2c_start(base, addr7, true); /* repeated START */
+        ok = i2c_start(base, addr7, true, rx_len == 1u); /* repeated START */
     }
     if (ok) {
         ok = i2c_read_bytes(base, rx, rx_len);
-    } else {
+    }
+    if (!ok) {
         i2c_stop(base);
     }
-    (void)i2c_wait_idle(base);
-    return ok;
+    const bool idle_ok = i2c_wait_idle(base);
+    return ok && idle_ok;
 }
 
 /* ---- ADC1 ----------------------------------------------------------------- */
@@ -684,29 +719,106 @@ void hw_can1_init(void)
     }
 }
 
-bool hw_can1_send(uint16_t std_id, const uint8_t *data, uint8_t dlc)
+/* bxCAN transmit: three hardware mailboxes plus a small software FIFO so a
+ * burst of four wheel commands is not truncated to one frame per control tick.
+ * Only main-loop context calls these functions. */
+#define CAN_TXQ_LEN 16u
+#define CAN_TSR_TME_MASK (7u << 26)
+typedef struct {
+    uint16_t std_id;
+    uint8_t dlc;
+    uint8_t data[8];
+} can_tx_item_t;
+
+static can_tx_item_t s_can_txq[CAN_TXQ_LEN];
+static uint8_t s_can_txq_head = 0u;
+static uint8_t s_can_txq_tail = 0u;
+static uint8_t s_can_txq_count = 0u;
+static uint32_t s_can_txq_overruns = 0u;
+
+static void can_mailbox_write(uint32_t mb, const can_tx_item_t *f)
 {
-    if (dlc > 8u) {
-        return false;
-    }
-    /* Non-blocking: only queue when TX mailbox 0 is empty (TME0 bit 26). */
-    if (!(CAN_TSR & (1u << 26))) {
-        return false;
-    }
-    CAN_TIR0 = ((uint32_t)(std_id & 0x7FFu) << 21);
-    CAN_TDTR0 = (uint32_t)(dlc & 0x0Fu);
-    uint32_t lo = 0, hi = 0;
-    for (uint8_t i = 0; i < 8u; ++i) {
-        const uint32_t b = (i < dlc && data != NULL) ? (uint32_t)data[i] : 0u;
+    const uint32_t base = CAN1_BASE + 0x180u + mb * 0x10u;
+    REG32(base + 0x00u) = ((uint32_t)(f->std_id & 0x7FFu) << 21);
+    REG32(base + 0x04u) = (uint32_t)(f->dlc & 0x0Fu);
+    uint32_t lo = 0u, hi = 0u;
+    for (uint8_t i = 0u; i < 8u; ++i) {
+        const uint32_t b = (i < f->dlc) ? (uint32_t)f->data[i] : 0u;
         if (i < 4u) {
             lo |= b << (8u * i);
         } else {
             hi |= b << (8u * (i - 4u));
         }
     }
-    CAN_TDLR0 = lo;
-    CAN_TDHR0 = hi;
-    CAN_TIR0 |= 1u; /* TXRQ */
+    REG32(base + 0x08u) = lo;
+    REG32(base + 0x0Cu) = hi;
+    REG32(base + 0x00u) |= 1u; /* TXRQ */
+}
+
+void hw_can1_tx_service(void)
+{
+    while (s_can_txq_count != 0u) {
+        const uint32_t tsr = CAN_TSR;
+        int32_t mb = -1;
+        for (uint32_t i = 0u; i < 3u; ++i) {
+            if (tsr & (1u << (26u + i))) {
+                mb = (int32_t)i;
+                break;
+            }
+        }
+        if (mb < 0) {
+            return;
+        }
+        const can_tx_item_t f = s_can_txq[s_can_txq_tail];
+        s_can_txq_tail = (uint8_t)((s_can_txq_tail + 1u) % CAN_TXQ_LEN);
+        s_can_txq_count--;
+        can_mailbox_write((uint32_t)mb, &f);
+    }
+}
+
+bool hw_can1_cancel_tx(void)
+{
+    s_can_txq_head = 0u;
+    s_can_txq_tail = 0u;
+    s_can_txq_count = 0u;
+    uint32_t abrq = 0u;
+    const uint32_t tsr = CAN_TSR;
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        if (!(tsr & (1u << (26u + i)))) {
+            abrq |= 1u << (7u + 8u * i);
+        }
+    }
+    if (abrq != 0u) {
+        CAN_TSR = abrq;
+    }
+    for (uint32_t t = 0; t < 100000u; ++t) {
+        if ((CAN_TSR & CAN_TSR_TME_MASK) == CAN_TSR_TME_MASK) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool hw_can1_send(uint16_t std_id, const uint8_t *data, uint8_t dlc)
+{
+    if (dlc > 8u || (data == NULL && dlc != 0u)) {
+        return false;
+    }
+    if (s_can_txq_count >= CAN_TXQ_LEN) {
+        /* Fresh samples matter more than stale queued motion commands. */
+        s_can_txq_tail = (uint8_t)((s_can_txq_tail + 1u) % CAN_TXQ_LEN);
+        s_can_txq_count--;
+        s_can_txq_overruns++;
+    }
+    can_tx_item_t *slot = &s_can_txq[s_can_txq_head];
+    slot->std_id = std_id;
+    slot->dlc = dlc;
+    for (uint8_t i = 0u; i < 8u; ++i) {
+        slot->data[i] = (i < dlc) ? data[i] : 0u;
+    }
+    s_can_txq_head = (uint8_t)((s_can_txq_head + 1u) % CAN_TXQ_LEN);
+    s_can_txq_count++;
+    hw_can1_tx_service();
     return true;
 }
 
@@ -714,8 +826,14 @@ bool hw_can1_send(uint16_t std_id, const uint8_t *data, uint8_t dlc)
 void hw_watchdog_init(void)
 {
     IWDG_KR = 0x5555u; /* unlock PR/RLR */
-    IWDG_PR = 4u;      /* /32: LSI ~40 kHz / 32 = 1250 Hz */
-    IWDG_RLR = 1249u;  /* ~1.0 s timeout */
+    for (uint32_t t = 0; t < 100000u && (IWDG_SR & 3u) != 0u; ++t) {
+    }
+    IWDG_PR = 3u;      /* /32: LSI ~40 kHz / 32 = 1250 Hz */
+    for (uint32_t t = 0; t < 100000u && (IWDG_SR & 1u) != 0u; ++t) {
+    }
+    IWDG_RLR = 1249u;  /* ~1.0 s nominal timeout (LSI tolerant) */
+    for (uint32_t t = 0; t < 100000u && (IWDG_SR & 2u) != 0u; ++t) {
+    }
     IWDG_KR = 0xAAAAu; /* reload */
     IWDG_KR = 0xCCCCu; /* start */
 }

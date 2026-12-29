@@ -20,3 +20,5 @@
 - 绿板：设计为 **5V BEC/DC 输入** 的四路 PWM 控制器，不是四路大电流电机驱动板；输入极性与最大电压范围需外接 BEC 保证。
 - 紫板：设计为两路独立 5V 稳压分配板，带 XT30 与 4P 端子；两路输出不能直接并联；未含 Qi 无线充电。
 - 引脚级约束以 `docs/hardware-blue-main.md`、`firmware/include/board.h` 和原理图/网表导出为准。
+
+> 版本注（Rev C，2026-12-29）：上表记录的是从图片到首版设计的证据映射。后续按用户“板载化”要求：蓝板新增 MPU6050-TH/SHT30/MQ-2/ESP32-DevKitM-1 工位，绿板新增四路 IRLZ44N 低边功率级，紫板新增开关/5A 保险丝/SS54 防反接；Rev C 进一步修正 CAN 终端、MQ-2 分压/固件、晶振负载、母线电容等错误，并保留栅极驱动/电感满载/功率布线等 OPEN 项。详见 [`hardware-*.md`](hardware-blue-main.md)、[`verification.md`](verification.md) 与 [`design-review-rev-c.md`](design-review-rev-c.md)。

@@ -53,9 +53,12 @@ void hw_gpio_misc_init(void);
 bool hw_key_pressed(uint8_t key);
 void hw_led_set(bool on);
 
-/* CAN1 remapped PB9/PB8, 500 kbit/s, standard-ID transmit mailbox 0 */
+/* CAN1 remapped PB9/PB8, 500 kbit/s, standard-ID transmit through a software
+ * queue over hardware mailboxes 0..2 */
 void hw_can1_init(void);
 bool hw_can1_send(uint16_t std_id, const uint8_t *data, uint8_t dlc);
+void hw_can1_tx_service(void);
+bool hw_can1_cancel_tx(void);
 
 /* Independent watchdog (~1 s) */
 void hw_watchdog_init(void);

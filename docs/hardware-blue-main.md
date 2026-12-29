@@ -1,7 +1,7 @@
-# 蓝板 PIG-BEAR MAIN Rev B（全板载 STM32F103VET6 主控板）
+# 蓝板 PIG-BEAR MAIN Rev C（全板载 STM32F103VET6 主控板）
 
 ## 版本定位
-Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；仍是**基于图片与项目书的独立重实现**，不是原板 1:1 复刻。旧 Rev A 保存在 Git 历史中。所有功能不再依赖外部飞线：MPU6050、SHT30、MQ-2 与 ESP32 开发板工位直接做在板内；原有 4P/3P 接口保留为测试/扩展口。
+Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；**Rev C 在 Rev B 基础上修正设计审查发现的器件/网表/固件错误**（见 [`design-review-rev-c.md`](design-review-rev-c.md)）。仍是**基于图片与项目书的独立重实现**，不是原板 1:1 复刻。旧 Rev A/Rev B 保存在 Git 历史中。所有功能不再依赖外部飞线：MPU6050、SHT30、MQ-2 与 ESP32 开发板工位直接做在板内；原有 4P/3P 接口保留为测试/扩展口。
 
 ## 工程文件与图页
 - 原生工程：`hardware/blue-main/PIG_BEAR_MAIN/PIG_BEAR_MAIN.eprj3`（嘉立创 EDA Pro 4.1.128，文件夹式）。
@@ -13,17 +13,17 @@ Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；仍
 | 功能 | 器件/电路 | 连接 |
 |---|---|---|
 | 6 轴 IMU | `U_IMU` MPU6050-TH（6P 通孔，3.3V 供电、AD0 接地 → I²C 地址 0x68） | SCL=PB6 `I2C1_SCL`，SDA=PB7 `I2C1_SDA`，3V3/GND；INT 显式 NC |
-| 温湿度 | `U_SHT` SHT30-DIS-B2.5KS（DFN-8+EP），`C_SHT1` 100nF、`C_SHT2` 10µF 去耦，`R_SHT_R` 10k 将保留脚 R 下拉 | SDA→`I2C2_SDA`(PB11)，SCL→`I2C2_SCL`(PB10)，ADDR→GND（0x44），nRESET→3V3，VDD→3V3，VSS/EPAD→GND；ALERT NC |
-| 可燃气体 | `MQ2` 裸 MQ-2 传感器（6P：加热丝 H-H 接 5V/GND；A0/A1 接 5V；B0/B1 接 `MQ2_AOUT`）＋ `R_MQ2_LOAD` 10k 负载到 GND | `MQ2_AOUT` 经原 30k/20k 分压（0.4×）到 PA0；`J_MQ2` 测试口保留 |
+| 温湿度 | `U_SHT` SHT30-DIS-B2.5KS（DFN-8+EP），`C_SHT1` 100nF、`C_SHT2` 10µF 去耦，`R_SHT_R` 0Ω 将 R(pin7) 按数据手册接 VSS | SDA→`I2C2_SDA`(PB11)，SCL→`I2C2_SCL`(PB10)，ADDR→GND（0x44），nRESET→3V3（见限制），VDD→3V3，VSS/EPAD→GND；ALERT NC |
+| 可燃气体 | `MQ2` 裸 MQ-2 传感器（6P：加热丝 H-H 接 5V/GND；A0/A1 接 5V；B0/B1 接 `MQ2_AOUT`）＋ `R_MQ2_LOAD` 10k 负载到 GND | `MQ2_AOUT` 经 Rev C `R_MQ2_1=300kΩ` / `R_MQ2_2=200kΩ` 分压（0.4×）到 PA0；实际传感器负载为 10k‖(300k+200k)=9803.92Ω，与固件 `BOARD_MQ2_RL_OHM` 同步；`J_MQ2` 测试口保留 |
 | WiFi/串口桥 | `U_ESP32` ESP32-DEVKITM-1（34P 通孔模块工位），`C_ESP1` 10µF、`C_ESP2` 100nF | 5V/GND 供电；模块 TX→MCU `UART1_RX`(PA10)，模块 RX→MCU `UART1_TX`(PA9)；其余引脚 NC |
 | 机械固定 | 4× φ3.2 mm NPTH 安装孔 | 位于四角内侧，与器件/走线/铺铜保持间距 |
 
 > 说明：MPU6050、ESP32 采用**板载模块工位**（器件直接装在 PCB 上，不是外部飞线）；SHT30 与 MQ-2 为板载器件级实现。所有器件进入 BOM，未标 DNP/空贴。原 `J_I2C1/J_I2C2/J_MQ2/J_UART1` 接口保留为测试/扩展，不要求外接。
 
 ## 原有电路与引脚（保持不变，与固件 `firmware/include/board.h` 对齐）
-- MCU `U3` STM32F103VET6（LQFP100）；`Y1` 8MHz+20pF×2；Rev B 不装 32.768kHz LSE/纽扣电池；SWD 4P（3V3/SWDIO PA13/SWCLK PA14/GND）；BOOT0 10k 下拉+跳线；NRST RC+复位键；`C12` 10µF + 6×100nF，VDDA 经 `FB1` 磁珠与 10µF+100nF。
-- 电源：XT60 `J1` 或 DC 座 `J2` 12V 输入；`U1` LM2596S-5.0 + 33µH + SS34 → `5V`；`U2` AMS1117-3.3 → `3V3`；`LED1/R1` 电源指示；未加输入保险/反接保护（蓝板限流由外部保障）。
-- CAN：`U4` SN65HVD230QD（3.3V）；TXD←PB9，RXD→PB8；`J_CAN` 2P 含固定 120Ω 终端 `R_TERM`。
+- MCU `U3` STM32F103VET6（LQFP100）；`Y1` NDK NX3225GD 8MHz（库参数 CL=8pF）+ `C8/C9` **10pF±1% 50V C0G**；不装 32.768kHz LSE/纽扣电池；SWD 4P（3V3/SWDIO PA13/SWCLK PA14/GND）；BOOT0 10k 下拉+跳线；NRST RC+复位键；`C12` 10µF + 6×100nF，VDDA 经 `FB1` 磁珠与 10µF+100nF。
+- 电源：XT60 `J1` 或 DC 座 `J2` 12V 输入；`U1` LM2596S-5.0 + 33µH + SS34 → `5V`；输入/母线 `C1` 为 **100µF/35V 聚合物**（C48970600，Rev C 替换原 100µF/25V 通用件）；`U2` AMS1117-3.3 → `3V3`；`LED1/R1` 电源指示；**仍未加输入保险/反接保护（蓝板限流由外部保障）**。
+- CAN：`U4` SN65HVD230QD（3.3V）；TXD←PB9，RXD→PB8；`J_CAN` 2P 含固定 **120Ω** 终端 `R_TERM`（Rev C 已把 Rev B 的 12Ω 错值改为 `0603WAF1200T5E`/C22787）。
 - I²C1→PB6/PB7（4.7k 上拉）；I²C2→PB10/PB11（4.7k 上拉）；USART1→PA9/PA10（`J_UART1` 4P+板载 ESP32）；USART2→PA2/PA3（GPS 4P）；SPI LCD 8P：3V3/GND/SCK PA5/MOSI PA7/RST PB1/DC PB0/CS PA4/BL PB5；USB-C 数据 A6/B6→22Ω→PA12、A7/B7→22Ω→PA11，CC1/2 5.1k→GND，VBUS NC（自供电、仅数据/预留）。
 - 执行器：`J_ACT1..4` 3P（5V/GND/3.3V PWM），PWM 由 PC6/PC7/PC8/PC9（TIM3 全重映射 CH1..4，20kHz，50% 中位）；仅逻辑 PWM，外部需驱动级。
 - 按键 `SW_KEY1/2` PB12/PB13＋10k 上拉；状态灯 PC13 低有效（3V3→1k→LED2→PC13）。
@@ -35,7 +35,8 @@ Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；仍
 - **最终验证数值见 `docs/verification.md` 与 `exports/eda_delivery_checklist.md`**（本文件避免在检查前写死结果）。
 
 ## 限制
-- 未做实物 bring-up；模块工位依赖市场通用 MPU6050-TH/ESP32-DevKitM-1/SHT30 样片封装（以 JLCEDA 库 footprint 为准），结构/高度/QFN 贴装需打样确认。
-- 固件按 MPU6050 寄存器与 SHT30 0x44 编写；ESP32 模块未提供独立的 ESP32 固件（仅硬件工位、供电与 UART 物理连接；可使用现成 AT/桥接固件或后续补充）。MQ-2 的 R0/ppm 曲线未标定；30k/20k 分压与 10k 负载已在固件中匹配为 Vcc=5V/RL=10k。
-- 120Ω CAN 终端固定，仅适合总线端节点；未做 USB 栈；未做输入防反接/过流保护。
-- 仅工程验证（编译/DRC/ERC/清单），不构成投产签核。
+- 未做实物 bring-up；模块工位依赖市场通用 MPU6050-TH/ESP32-DevKitM-1/SHT30 样片封装（以 JLCEDA 库 footprint 为准），结构/高度/QFN 贴装需打样确认；MPU6050-TH 模块的 LDO 压降/上拉与实物引脚需核对。
+- 固件按 MPU6050 寄存器与 SHT30 0x44 编写；Rev C 修复 I²C 单字节读（WHO_AM_I）等驱动错误，但只在宿主编译/单测层面验证，**未实板运行**。ESP32 模块未提供独立固件；官方不同文档的 UART 引脚标记有冲突，库符号为 pin32=TX/pin33=RX，到货须按实物核对；模块 5V 与 USB 同时接入的互斥要求未加隔离二极管/跳线。
+- `U_SHT.6 nRESET` 仍直连 3V3，数据手册推荐未用时悬空或经 ≥2kΩ 串阻上拉；Rev C 只把 pin7 R 改为 0Ω 接 GND，nRESET 直连仍是 OPEN 项。
+- MQ-2 实际外部分压负载已由 300k/200k 降为可忽略（有效 RL=9803.9216Ω，固件已同步）；但 R0/ppm 仍用标称值、未做传感器标定；`R_MQ2_LOAD`、分压电阻精度与 ADC 源阻抗需实测确认。
+- 120Ω CAN 终端固定，仅适合总线端节点；未做 USB 栈；未做输入防反接/过流保护；3V3 仍有 140 段 6mil 细线（审计 warning，非硬违规）。不能声称完整电源完整性或量产签核；完整 OPEN 清单见 [`design-review-rev-c.md`](design-review-rev-c.md)。

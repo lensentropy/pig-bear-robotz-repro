@@ -76,10 +76,12 @@
  * if the schematic differs.  They are NOT measured on real hardware yet.
  */
 #define BOARD_ADC_VREF_MV       3300u
-#define BOARD_VBAT_DIVIDER      6.0f   /* Rev A: 100k top / 20k bottom -> (100+20)/20 = 6.0 */
-#define BOARD_MQ2_DIVIDER       2.5f   /* Rev A: 30k series + 20k to GND: AOUT->ADC = 0.4, ADC->AOUT = 2.5 */
+#define BOARD_VBAT_DIVIDER      6.0f   /* Rev C: 100k top / 20k bottom -> (100+20)/20 = 6.0 */
+#define BOARD_MQ2_DIVIDER       2.5f   /* Rev C: 300k series + 200k to GND: AOUT->ADC = 0.4, ADC->AOUT = 2.5 */
 #define BOARD_MQ2_VCC_MV        5000.0f
-#define BOARD_MQ2_RL_OHM        10000.0f
+/* MQ-2 external load = 10k || (300k + 200k) = 9803.92 ohm.  The divider is
+ * no longer negligible: using 10k here overstates Rs and ppm. */
+#define BOARD_MQ2_RL_OHM        9803.9216f
 #define BOARD_MQ2_R0_OHM        10000.0f /* nominal clean-air resistance, NOT calibrated */
 
 /* TIM3 PWM: 72 MHz / (PSC+1) / (ARR+1) = 24 MHz / 1200 = 20 kHz.

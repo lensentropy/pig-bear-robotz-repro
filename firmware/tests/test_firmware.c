@@ -1501,10 +1501,13 @@ static void test_sensor_conversions(void)
     CHECK(approx(sensors_sht30_humidity_pct(0xFFFFu), 100.0f, 1e-4f), "SHT30 RH full-scale clamped 100%%");
 
     /* ADC 12-bit, 3.3 V reference.
-     * Rev A hardware: VBAT divider 100k/20k = 6:1;
-     * MQ-2 30k series + 20k to GND -> AOUT->ADC ratio 0.4, ADC->AOUT multiplier 2.5. */
+     * Rev C hardware: VBAT divider 100k/20k = 6:1;
+     * MQ-2 300k series + 200k to GND -> AOUT->ADC ratio 0.4, ADC->AOUT multiplier 2.5.
+     * External sensor load = 10k || (300k + 200k) = 9803.92 ohm. */
     CHECK(BOARD_VBAT_DIVIDER == 6.0f, "BOARD_VBAT_DIVIDER=%.1f (expect 6.0)", BOARD_VBAT_DIVIDER);
     CHECK(BOARD_MQ2_DIVIDER == 2.5f, "BOARD_MQ2_DIVIDER=%.1f (expect 2.5)", BOARD_MQ2_DIVIDER);
+    CHECK(approx(BOARD_MQ2_RL_OHM, 9803.9216f, 0.02f), "BOARD_MQ2_RL_OHM=%.4f (expect 9803.92)",
+          BOARD_MQ2_RL_OHM);
     CHECK(sensors_adc_raw_to_mv(4095, 3300) == 3300u, "ADC full scale 3300 mV");
     CHECK(sensors_adc_raw_to_mv(1000, 3300) == 806u, "ADC 1000 -> 806 mV got %u", sensors_adc_raw_to_mv(1000, 3300));
     /* Vadc = 1000*3300/4095 = 805.8608 mV; Vbat = Vadc*6 = 4835.1648 mV -> 4835 mV */
@@ -1515,10 +1518,10 @@ static void test_sensor_conversions(void)
     /* AOUT = Vadc * 2.5 = 1650.4029 * 2.5 = 4126.0073 mV */
     const float module_mv = sensors_mq2_module_mv(2048, 3300, BOARD_MQ2_DIVIDER);
     CHECK(approx(module_mv, 4126.0073f, 0.01f), "MQ2 module mV %.4f", module_mv);
-    const float rs = sensors_mq2_rs_ohm(module_mv, 5000.0f, 10000.0f);
-    CHECK(approx(rs, 2118.2528f, 0.1f), "MQ2 Rs %.3f ohm", rs);
-    const float ppm = sensors_mq2_ppm_from_rs(rs, 10000.0f);
-    CHECK(approx(ppm, 6685.989f, 0.5f), "MQ2 ppm %.3f", ppm);
+    const float rs = sensors_mq2_rs_ohm(module_mv, BOARD_MQ2_VCC_MV, BOARD_MQ2_RL_OHM);
+    CHECK(approx(rs, 2076.7185f, 0.1f), "MQ2 Rs %.3f ohm", rs);
+    const float ppm = sensors_mq2_ppm_from_rs(rs, BOARD_MQ2_R0_OHM);
+    CHECK(approx(ppm, 6956.103f, 0.5f), "MQ2 ppm %.3f", ppm);
     CHECK(approx(sensors_mq2_ppm_from_rs(10000.0f, 10000.0f), 300.0f, 1e-4f), "MQ2 ratio 1 -> 300 ppm");
     CHECK(approx(sensors_mq2_ppm_from_rs(20000.0f, 10000.0f), 75.0f, 1e-4f), "MQ2 ratio 2 -> 75 ppm");
     CHECK(sensors_mq2_rs_ohm(5000.0f, 5000.0f, 10000.0f) == 0.0f, "MQ2 Vout=Vcc -> Rs 0");

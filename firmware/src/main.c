@@ -117,6 +117,7 @@ int main(void)
 
     for (;;) {
         hw_watchdog_feed(); /* hardware IWDG ~1 s */
+        hw_can1_tx_service(); /* drain any queued CAN frames */
         now = hw_millis();
 
         /* ---- RX: drain USART1 ring through the streaming parser ---- */
