@@ -611,24 +611,52 @@ bool hw_adc_read(uint8_t channel, uint16_t *raw)
 }
 
 /* ---- TIM3 PWM (suspension) ------------------------------------------------ */
+static uint32_t s_pwm_arr = BOARD_SUSP_PWM_ARR;
+static uint32_t s_pwm_neutral = BOARD_SUSP_PWM_NEUTRAL;
+static uint32_t s_pwm_span = BOARD_SUSP_PWM_SPAN;
+
 void hw_pwm_init(void)
 {
     /* AFIO_MAPR TIM3_REMAP[1:0] = 11: full remap PC6..PC9 */
     AFIO_MAPR = (AFIO_MAPR & ~(3u << 10)) | (3u << 10);
 
-    uint32_t psc = s_tim3_clk_hz / ((BOARD_SUSP_PWM_ARR + 1u) * BOARD_SUSP_PWM_HZ);
-    if (psc > 0u) {
-        psc -= 1u;
+    uint32_t psc = 0u;
+    if (s_tim3_clk_hz >= 24000000u) {
+        /* Nominal 72 MHz: /3 prescaler, 1200 counts -> 20 kHz, 50% = 600. */
+        s_pwm_arr = BOARD_SUSP_PWM_ARR;
+        s_pwm_neutral = BOARD_SUSP_PWM_NEUTRAL;
+        s_pwm_span = BOARD_SUSP_PWM_SPAN;
+        psc = s_tim3_clk_hz / ((s_pwm_arr + 1u) * BOARD_SUSP_PWM_HZ);
+        if (psc > 0u) {
+            psc -= 1u;
+        }
+    } else if (s_tim3_clk_hz == 8000000u) {
+        /* HSE/PLL fallback: 8 MHz / 400 counts = 20 kHz, 50% = 200. */
+        s_pwm_arr = 399u;
+        s_pwm_neutral = 200u;
+        s_pwm_span = 160u;
+        psc = 0u;
+    } else {
+        /* Generic integer clock: choose the largest period <= 1200 that gives
+         * an exact-enough 20 kHz rate without changing the PWM semantics. */
+        uint32_t divisor = s_tim3_clk_hz / BOARD_SUSP_PWM_HZ;
+        if (divisor < 4u) {
+            divisor = 4u;
+        }
+        s_pwm_arr = divisor - 1u;
+        s_pwm_neutral = (divisor / 2u);
+        s_pwm_span = (divisor * 40u) / 100u;
+        psc = 0u;
     }
     TIM3_PSC = psc;
-    TIM3_ARR = BOARD_SUSP_PWM_ARR;
+    TIM3_ARR = s_pwm_arr;
     /* PWM mode 1 (OCxM=110) + output compare preload (OCxPE=1) on all 4 channels */
     TIM3_CCMR1 = (6u << 4) | (1u << 3) | (6u << 12) | (1u << 11);
     TIM3_CCMR2 = (6u << 4) | (1u << 3) | (6u << 12) | (1u << 11);
-    TIM3_CCR1 = BOARD_SUSP_PWM_NEUTRAL;
-    TIM3_CCR2 = BOARD_SUSP_PWM_NEUTRAL;
-    TIM3_CCR3 = BOARD_SUSP_PWM_NEUTRAL;
-    TIM3_CCR4 = BOARD_SUSP_PWM_NEUTRAL;
+    TIM3_CCR1 = s_pwm_neutral;
+    TIM3_CCR2 = s_pwm_neutral;
+    TIM3_CCR3 = s_pwm_neutral;
+    TIM3_CCR4 = s_pwm_neutral;
     TIM3_CCER = (1u << 0) | (1u << 4) | (1u << 8) | (1u << 12); /* CC1E..CC4E */
     TIM3_EGR = 1u;                    /* UG: load shadow registers */
     TIM3_SR = 0u;
@@ -648,11 +676,11 @@ void hw_pwm_set_suspension(const int32_t pwm_pm[4])
         } else if (pm < -1000) {
             pm = -1000;
         }
-        int32_t compare = BOARD_SUSP_PWM_NEUTRAL + (pm * BOARD_SUSP_PWM_SPAN) / 1000;
+        int32_t compare = (int32_t)s_pwm_neutral + (pm * (int32_t)s_pwm_span) / 1000;
         if (compare < 0) {
             compare = 0;
-        } else if (compare > (int32_t)BOARD_SUSP_PWM_ARR) {
-            compare = (int32_t)BOARD_SUSP_PWM_ARR;
+        } else if (compare > (int32_t)s_pwm_arr) {
+            compare = (int32_t)s_pwm_arr;
         }
         *ccr[i] = (uint32_t)compare;
     }

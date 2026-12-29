@@ -219,7 +219,7 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
 
 流程：`zig cc -c` 编译 10 个目标 C 文件 → 取 zig 缓存中为 `thumb-freestanding-eabi` 生成的 `libcompiler_rt.a`（脚本自动按 `-rtlib=compiler-rt` 触发/定位）→ `zig ld.lld -m armelf -T ldscripts/STM32F103VET6.ld -Map=... --gc-sections` 链接 → 脚本解析 ELF 程序头生成 `.bin` 与 Intel HEX `.hex`，并读 ELF 节头写 `build/size.txt`。
 
-**实测结果（`build/size.txt`，2026-12-29 10:46:58，Rev C 驱动/队列修订后重建）：**
+**实测结果（`build/size.txt`，2026-12-29 10:52:32，Rev C 驱动/队列/PWM 降级修订后重建）：**
 
 - 编译告警：**0**；链接无未定义符号（map 中无 `undefined`）。
 - 入口 `Reset_Handler = 0x08000159`（thumb 位），ELF machine=40 (EM_ARM)。
@@ -228,21 +228,21 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
 | 节 | VMA | 大小 (B) |
 |---|---|---:|
 | `.isr_vector` | 0x08000000 | 304 |
-| `.text` | 0x08000154 | 13136 |
-| `.ARM.exidx` | 0x080034A4 | 64 |
-| `.data` | 0x20000000 | 4 |
-| `.bss` | 0x20000004 | 1812 |
+| `.text` | 0x08000154 | 13268 |
+| `.ARM.exidx` | 0x08003528 | 64 |
+| `.data` | 0x20000000 | 16 |
+| `.bss` | 0x20000010 | 1812 |
 
-- **FLASH 镜像（`.bin`）：13544 / 524288 字节（2.58%）**
-- **RAM 静态：4 (.data) + 1812 (.bss) = 1816 / 65536 字节（2.77%）**，链接脚本额外断言保留 ≥4 KiB 栈。
+- **FLASH 镜像（`.bin`）：13688 / 524288 字节（2.61%）**
+- **RAM 静态：16 (.data) + 1812 (.bss) = 1832 / 65536 字节（2.80%，size.txt 报 RAM .bss 1816 含 4B heap 对齐）**，链接脚本额外断言保留 ≥4 KiB 栈。
 - 产物：`firmware/build/pigbear_firmware.elf`、`.bin`、`.hex`、`.map`、`size.txt`；中间对象 `firmware/build/obj/*.o`（`_compiler_rt_trigger.*` 为探测 zig 运行时库的临时文件）。
-- SHA-256（2026-12-29 10:46:58 本次构建）：
-  - `pigbear_firmware.elf`：`1ad2ec5194b1dfa23821b246e53e990e2205ba10d2e2b1ae8e6a0dbeb496cf8a`
-  - `pigbear_firmware.bin`：`e22416b6536d9971364ce46ef25565717c1561bf7d5538c3c01be3f2c71d7c61`
-  - `pigbear_firmware.hex`：`00ee97c26bbcad55b3d0db1aabdd4dea9d568fa4a5f288cd66031c0f64831449`
-  - `pigbear_firmware.map`：`1c19d89b437d87df06ce0c1db0069d1e86606d0425ff3d44200a01a31fef8dfc`
+- SHA-256（2026-12-29 10:52:32 本次构建）：
+  - `pigbear_firmware.elf`：`b7886ae08b96053e36380847744a915d75887ed6bc04b5bf66822e68a8a110db`
+  - `pigbear_firmware.bin`：`5668e00f10888dc098769394e8d6f33ab670b56269c19515b49244a8a088e1ea`
+  - `pigbear_firmware.hex`：`ca37050da234bb6761b6539ecfcdb8e28b6c206921146966e81cd46b2a1a9c11`
+  - `pigbear_firmware.map`：`f92f6a65d45772e9cce36638527000831190c8af6fec4ce325569c0669a6facc`
 
-> 说明：Rev C 驱动/队列/MQ-2 常数修改后重新构建；`.text` 增至 13136 B、FLASH 13544 B、静态 RAM 1816 B；旧 Rev B 的构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
+> 说明：Rev C 驱动/队列/MQ-2/PWM 降级修订后重新构建；`.text` 13268 B、FLASH 13688 B、静态 RAM 1832 B；旧构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
 
 ## 8. 宿主原生测试
 

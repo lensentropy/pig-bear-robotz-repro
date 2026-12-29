@@ -13,7 +13,7 @@
 | 5 | 蓝板 P1 `C1`、绿板 P2 `C_VLOAD`、紫板 P1 `C1/C2`；Rev B 均为通用 `100µF 25V`（库参数纹波 88mA@120Hz、ESR 未给） | 24V 标称母线上 25V 电容耐压余量不足；通用电解纹波/ESR 不足以支撑 LM2596 3A 级输出 | 改为 **100µF 35V 聚合物** `RYHV35V100UF6*7` / **C48970600**（同 6.3×6.6mm/LS7.3 SMD 封装字符串；原焊盘/走线保留） | BOM 已核对 Value=100uF、MPN=RYHV35V100UF6*7、SP=C48970600；板级 DRC 仍 0；**该库条目未给 ESR/100kHz 纹波数值，不能据此宣称满载纹波已验证** |
 | 6 | 固件 `drivers.c` I2C 主机接收 | `i2c_read_bytes()` 对 `len<2` 直接返回 false，而 MPU6050 `sensors_init()` 用 `hw_i2c_write_read(..., &who, 1)` 读 WHO_AM_I；MPU 初始化必失败；另外读失败路径未统一发 STOP，可能总线挂死 | 增加 **单字节接收路径**：清 ACK→清 ADDR→STOP→等 RXNE→读 DR；读/写/写读失败统一发 STOP 并等空闲；增加空指针/零长度保护 | ARM 目标构建 0 warnings；宿主测试通过；**寄存器级行为尚未在实板验证** |
 | 7 | 固件 `drivers.c` `hw_uart2_init()` | 用 `s_pclk2_hz`(72MHz) 计算 BRR，但 USART2 挂在 **APB1=36MHz**，9600 配置实际约 4800 波特 | 改用 `s_pclk1_hz` 计算 BRR；36000000/9600=3750 | ARM 构建 0 warnings；仍为仅初始化、无 NMEA 收发逻辑 |
-| 8 | 固件 `drivers.c` `clock_init()` | HSE 失败时未写入 PPRE1=/2，却按 PCLK1=4MHz 记录，I2C/CAN 等分频计算错误；PLL 失败时也需明确回退 HSI | 先在 RCC_CFGR 写 HPRE/PPRE1/PPRE2/ADCPRE；成功锁定 PLL 才切 SW=PLL；失败强制 SW=HSI 并据实设置 PCLK1=4MHz、PCLK2=8MHz、TIM3=8MHz | ARM 构建通过；降级路径的 PWM 频率仍为约 6.67kHz（见 §2.4） |
+| 8 | 固件 `drivers.c` `clock_init()` 与 `hw_pwm_init()` | HSE 失败时未写入 PPRE1=/2，却按 PCLK1=4MHz 记录，I2C/CAN 等分频计算错误；PWM 在 HSI 降级下仍用 ARR=1199，只产生约 6.67kHz | 先在 RCC_CFGR 写 HPRE/PPRE1/PPRE2/ADCPRE；成功锁定 PLL 才切 SW=PLL；失败强制 SW=HSI 并据实设置 PCLK1=4MHz、PCLK2=8MHz、TIM3=8MHz；PWM 改为运行时 ARR/neutral/span：8MHz 降级用 ARR=399、neutral=200、span=160，仍为 20kHz 50% 中位与 10%–90% 语义 | ARM 构建 0 warnings、宿主测试通过；降级 PWM 频率仅按整数分频计算，未示波器/实板验证 |
 | 9 | 固件 `drivers.c` `hw_watchdog_init()` | `IWDG_PR=4` 对应 /64 而非注释的 /32，约 2s 超时；写 PR/RLR 未等 PVU/RVU | `IWDG_PR=3` (/32)，RLR=1249，增加 SR 等待；标称约 1.0s（LSI 30–60kHz 容差下未实测） | ARM 构建通过；实板需测复位时延 |
 | 10 | 固件 CAN 发送：`hw_can1_send()` 只用邮箱 0；`motor_can_send_wheels()` 每 5ms 连发 4 帧，`main.c` 丢弃失败 | 后 3 轮命令以及停机命令大多未入队，实际可能只发 FL 一帧；安全停机不可靠 | 实现 **3 硬件邮箱 + 16 槽软件 FIFO** 的发送队列，`hw_can1_send()` 排队并服务邮箱，主循环每轮 `hw_can1_tx_service()`；从 armed→disarmed 时 `hw_can1_cancel_tx()` 清队列并请求中止未完成邮箱，再发四轮停机帧 | ARM 构建 0 warnings；宿主测试 24/24 通过；**CAN 电平和枚举协议未接实机验证** |
 
@@ -45,7 +45,6 @@
 5. **大电流布线**：PWR 类虽设置 24mil/neck12，但 5V_A/5V_B/SW_A/SW_B/VIN12 路径主体仍是 24mil 自动布线；满载电流温升未验证，需要加宽至载流设计或铺铜重布。
 
 ### 2.4 固件/系统其他已知边界
-- `hw_pwm_init()` 在 HSI 降级下用 8MHz TIM3/(ARR+1=1200) 只能产生约 6.67kHz，不是 20kHz；主正常路径 HSE+PLL 72MHz 时为 20kHz。未在降级路径重配 ARR/PSC。
 - 所有 I2C/UART/CAN/ADC/PWM/USART2 改动仅证明可通过 ARM 目标编译与宿主纯函数/协议测试；**未在真实 STM32 板运行**。宿主测试不执行 `REG32` 寄存器写，所以不能等价于硬件验证。
 - 蓝/绿 J_UART1 引脚定义不同：蓝 pin1=5V、pin3=TX(pin32 ESP32...)、pin4=RX；绿 pin1=3V3、pin3=TX、pin4=RX；直接同向排线会 **5V 对 3V3、TX 对 TX、RX 对 RX**，存在电源倒灌和输出对驱风险。未改板；仅可经电平正确的交叉串口线连接，且不要接 pin1。
 - 蓝/绿/紫都未做实物 bring-up、DFM/DFA、热/EMC/纹波/带载/保护动作测试；未调用任何下单 API。

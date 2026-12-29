@@ -48,7 +48,7 @@ Rev C 后实际结果（2026-12-29）：
 
 - 工具链：pip `ziglang 0.17.1`（`zig cc` / `clang version 22.1.8`），目标 `thumb-freestanding-eabi -mcpu=cortex-m3 -Os -nostdlib`。
 - 10 个目标 C 源文件（含启动文件）编译、链接；**compiler warnings = 0**；入口 `Reset_Handler = 0x08000159`（ELF machine 40 = ARM）。
-- 体积（[`firmware/build/size.txt`](../firmware/build/size.txt)）：`.isr_vector` 304 B、`.text` 13136 B、`.ARM.exidx` 64 B → FLASH 镜像 **13544 / 524288 B（2.58%）**；`.data` 4 B、`.bss` 1812 B → 静态 RAM **1816 / 65536 B（2.77%）**，另保留 4 KiB 栈。较 Rev B（FLASH 12796 B、静态 RAM 1616 B）增加来自 I2C 单字节读/失败清理、CAN 软件发送队列与更大固件逻辑。
+- 体积（[`firmware/build/size.txt`](../firmware/build/size.txt)，2026-12-29 10:52:32）：`.isr_vector` 304 B、`.text` 13268 B、`.ARM.exidx` 64 B → FLASH 镜像 **13688 / 524288 B（2.61%）**；`.data` 16 B、`.bss` 1812 B（size.txt 报 RAM .bss 1816 含 4B heap 对齐）→ 静态 RAM **1832 / 65536 B（2.80%）**，另保留 4 KiB 栈。较 Rev B（FLASH 12796 B、静态 RAM 1616 B）增加来自 I2C 单字节读/失败清理、CAN 软件发送队列、PWM 运行时参数与更大固件逻辑。
 - **这是 ARM 目标 ELF/BIN/HEX 构建结果，不是实板亮机、时序或外设验证。**
 
 ## 3. 固件宿主 C 测试与跨语言协议对拍
@@ -103,7 +103,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 2. 紫板电感仅 1.8A 额定/2.05A 饱和，不能按 LM2596 3A/路满载使用；开关 3A AC 位于 5A 保险丝前；输出电容/纹波/二极管热未证；
 3. 蓝板 3V3 细线/输入无保护、SHT30 nRESET 直连、ESP32 供电互斥与引脚实物核对、ESP32 无固件、MPU6050-TH 依赖具体模块；
 4. 蓝/绿 J_UART1 电平/脚位不兼容，蓝 J_ACT 与绿 J_OUT 均为输出，绿板无固件，板间 active-suspension 控制链未闭合；
-5. 固件改动未经实板运行；HSI 降级下 PWM 约 6.67kHz 而非 20kHz；所有板无实物 bring-up、热/EMC/纹波/带载测试；未下单。
+5. 固件改动未经实板运行（包括后续把 HSI 降级 PWM 重配为 8MHz/ARR399=20kHz、50%中位=200）；所有板无实物 bring-up、热/EMC/纹波/带载测试；未下单。
 
 ## 5. 已产出的生产资料
 

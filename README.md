@@ -13,7 +13,7 @@
 | 蓝板主控 **PIG-BEAR MAIN Rev C** | [`hardware/blue-main/`](hardware/blue-main/) | 四页原理图（电源/主控/外设/板载模块）；2 层 129.5×96.5 mm PCB；**板载 MPU6050、SHT30、MQ-2、ESP32-DevKitM-1 工位**；4 个 NPTH；Rev C 修正 R_TERM=120Ω、MQ-2 分压 300k/200k、晶振 10pF、SHT R 0Ω、C1 35V 聚合物；BOM、坐标、Gerber、检查报告 | 82 器件 / 67 网络；DRC 0、清单 pass；**仍有 SHT nRESET、输入保护、3V3 细线等 OPEN 项**，实板未测 |
 | 紫板 **BEAR-Pi Rev C** | [`hardware/purple-bear-pi/`](hardware/purple-bear-pi/) | 双路独立 5V 配电（12V→两路 LM2596S-5.0；2×XT30 + 4P 端子/路）；**开关、5A 保险丝座、SS54 防反接**；Rev C C1/C2 升 35V 聚合物；4×NPTH | 29 器件 / 11 网络；DRC 0、清单 pass、审计 0 警告；**电感仅 1.8A 额定/2.05A 饱和，开关 3A AC，功率走线/滤波/保护仍 OPEN**，实板未测 |
 | 绿板 **GREEN-CTRL Rev C** | [`hardware/green-ctrl/`](hardware/green-ctrl/) | STM32F103C8T6 四路 PWM 控制板 + **四路板载 IRLZ44N 低边功率级、续流二极管、VLOAD 输入与 2P 功率输出端子**；5V BEC；Rev C 晶振 10pF、C_VLOAD 35V 聚合物；4×NPTH | 60 器件 / 32 网络；DRC 0、清单 pass；**3.3V 栅极驱动不足、功率走线/保护/绿板固件未完成**，实板未测 |
-| 蓝板固件 | [`firmware/`](firmware/) | STM32F103VET6 寄存器级裸机；协议 v1、差速、四路悬挂 PID、互补滤波、安全状态机、CAN 电机帧；Rev C 修正 I²C 单字节读/STOP、USART2 时钟、HSE 回退分频、IWDG /32、CAN 发送队列与停机撤销、MQ-2 有效负载常数 | ARM 目标构建 **0 warnings**（FLASH 13544 B、RAM 1816 B）；宿主 C 测试 **24/24、1343/1343**；**寄存器级未实板验证** |
+| 蓝板固件 | [`firmware/`](firmware/) | STM32F103VET6 寄存器级裸机；协议 v1、差速、四路悬挂 PID、互补滤波、安全状态机、CAN 电机帧；Rev C 修正 I²C 单字节读/STOP、USART2 时钟、HSE 回退分频、IWDG /32、CAN 发送队列与停机撤销、MQ-2 有效负载常数、HSI 降级 PWM 20kHz | ARM 目标构建 **0 warnings**（FLASH 13688 B、RAM 1832 B）；宿主 C 测试 **24/24、1343/1343**；**寄存器级未实板验证** |
 | 通信协议 | [`protocol/`](protocol/) | PigBear Link Protocol v1 规范、Python 编解码/流式解析、测试向量 | CRC-16 `"123456789"`→`0x29B1`；C 与 Python 6 类帧逐字节对拍通过 |
 | 仿真器 | [`sim/`](sim/) | 四轮差速 + 二阶主动悬挂 + 温湿度/气体/电池 + 安全状态机 + TCP 服务 | 纳入 84 项 pytest；真实 TCP 端到端通过 |
 | 上位机 | [`host/`](host/) | PyQt5 监控界面：TCP/串口、ARM/模式/速度/悬挂、地图 + A* + DWA、告警、历史曲线、CSV/HTML 报告 | GUI 离屏真实控件测试通过；实机串口未测 |
@@ -84,7 +84,7 @@ C:\ProgramData\anaconda3\python.exe -m pytest tests -q
 |---|---|---|
 | 协议/仿真/导航/上位机/E2E | `python -m pytest tests -q` | **84 passed**，0 failed / 0 skipped（Rev C 后复跑耗时 29.67 s） |
 | 固件宿主测试 | `python firmware\tests\run_tests.py` | **24/24 用例，1343/1343 断言通过**，退出码 0；C↔Python 6 类帧、4 条 CRC 向量与 6 条规范帧 PASS；寄存器级外设未执行 |
-| 固件目标构建 | `python firmware\build.py` | 0 warnings；FLASH 镜像 **13544 / 524288 B（2.58%）**，静态 RAM **1816 / 65536 B（2.77%）** |
+| 固件目标构建 | `python firmware\build.py` | 0 warnings；FLASH 镜像 **13688 / 524288 B（2.61%）**，静态 RAM **1832 / 65536 B（2.80%）** |
 | A*+DWA 真实 TCP 闭环 | `python -m sim.demo --timeout 25 --print-every 2.0` | 到达目标 `(4.10,2.30)`，`dist=0.144 m`，`elapsed=8.17 s`，`replans=10`，`fault_flags=0x00` |
 | 蓝板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；82 器件/67 网络；ERC 0 fail；DRC 0；PCB 审计 1 条 3V3 细线 warning；Gerber 报告 276,946 B（zip 276,944 B，15 条目） |
 | 紫板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；29 器件/11 网络；ERC 0 fail；DRC 0；PCB 审计 0 警告；Gerber 报告 107,892 B（zip 107,895 B，15 条目） |
