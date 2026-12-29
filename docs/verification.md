@@ -70,7 +70,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 | 板 | 器件/网络 | 板框 / 机械孔 | DRC 违规 | 交付清单 | 走线/过孔/铺铜 | 最小线宽 | ERC | Gerber 报告字节 | 最终报告 |
 |---|---:|---|---:|---|---|---:|---|---:|---|
 | 蓝板 PIG-BEAR MAIN Rev C | 82 / 67 | 5100×3800 mil（129.5×96.5 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 2756 段、360 过孔、2 个 GND 铺铜 | 6 mil | 11 pass / 0 fail / 4 warn / 0 skip | 276,946 | [`blue-main/exports/eda_delivery_checklist.md`](../hardware/blue-main/exports/eda_delivery_checklist.md) |
-| 紫板 BEAR-Pi Rev C | 29 / 11 | 4400×3600 mil（111.8×91.4 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 240 段、29 过孔、2 个 GND 铺铜 | 8 mil | 7 pass / 0 fail / 2 warn / 5 skip | 107,892 | [`purple-bear-pi/exports/eda_delivery_checklist.md`](../hardware/purple-bear-pi/exports/eda_delivery_checklist.md) |
+| 紫板 BEAR-Pi Rev C | 29 / 11 | 4400×3600 mil（111.8×91.4 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 241 段、31 过孔、2 个 GND 铺铜 | 8 mil | 7 pass / 0 fail / 2 warn / 5 skip | 108,036 | [`purple-bear-pi/exports/eda_delivery_checklist.md`](../hardware/purple-bear-pi/exports/eda_delivery_checklist.md) |
 | 绿板 GREEN-CTRL Rev C | 64 / 36 | 3150×4000 mil（80.0×101.6 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 773 段、103 过孔、2 个 GND 铺铜 | 6 mil | 9 pass / 0 fail / 4 warn / 2 skip | 131,372 | [`green-ctrl/exports/eda_delivery_checklist.md`](../hardware/green-ctrl/exports/eda_delivery_checklist.md) |
 
 ### 4.1 Rev C 物料/网表修正与逐板说明
@@ -86,8 +86,8 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 - ERC 仍为 11 pass / 0 fail / 4 warn / 0 skip（warn：71 个未用 pin 的 NC 计数、reset 脚本误报、BOOT1 下拉未被识别、Type-C CC 5.1k 未被识别）；PCB 审计 violations 0、warnings 1（`3V3` 140 段 6 mil 低于建议 16 mil，非硬违规）。
 
 **紫板（29 器件 / 11 网络；BOM 15 个物料行，合计 29 个位号）**
-- Rev C 将 `C1/C2` 输入母线电容由 100µF/25V 通用件改为 **100µF/35V 聚合物** `RYHV35V100UF6*7`/C48970600（保持同封装，PCB 未改线，DRC 0、交付清单 pass、PCB 审计 0 警告）。
-- **明确降额而非按 3A/路宣称**：`L1/L2` 为 `XRNR8040-33uH/M`，LCSC 库参数额定电流 **1.8A**、饱和电流 **2.05A**、DCR 97mΩ；按 12V→5V、150kHz、33µH 纹波估算，每路连续输出建议 ≤1.5A 量级，实际以温升/纹波/饱和实测为准。两路合计输入电流仍受 5A 保险丝限制，且 `SW_MAIN` 库额定 3A/250VAC、无 DC 额定，位于保险丝之前，不能把 5A 保险丝当开关保护；详见设计审查。
+- Rev C 后续改板将功率链关键物料升级并重新绑定新封装：`L1/L2` 由 1.8A/2.05A 的 `XRNR8040-33uH/M` 换成 **AGA1040330MTB**（33µH，额定 **5.5A**、饱和 **5.7A**、DCR 78mΩ，C54570617，11.6×10.1mm 封装）；`C1/C2` 由 100µF/25V 通用件改为 **KNM2100UF35V149EC0055**（100µF/35V，ESR 80mΩ@100kHz，纹波 1.516A@100kHz，C2982822）；`C5/C6` 由 220µF/16V 通用件改为 **KNM2220UF10V149EC0050**（220µF/10V，ESR 35mΩ@100kHz，纹波 2.65A@100kHz，C2982820）。全板重新 ULTRA_FAST 布线：**241 段、31 过孔、2 个 GND 铺铜，最小线宽 8 mil（24mil×235、8mil×6 段）**，DRC 0、交付清单 pass、PCB 审计 0 警告；Gerber 报告 108,036 B。
+- **载流/保护口径更新**：电感/输入输出电容层面已不再受原 1.8A/2.05A 限制，DCDC 功率链具备支撑 LM2596 3A/路标称的素材；但仍未做效率/纹波/温升/饱和实测，不能把“换件后 DRC 0”当作满载验证。**输入保护协调仍 OPEN**：`SW_MAIN` KCD11-2P-W 库额定 **3A/250VAC、无 DC 额定**，且位于 5A 保险丝之前，5A 保险丝不能保护该开关；整机总输入仍应按开关 3A 保守额定限制（12V 输入约 ≤2.8A 总输入，按效率降额），要按 5A DC 使用需换 DC 额定开关/继电器并重排保护，或改 3A 保险丝。`D_REV` SS54（SMA 5A/40V）在 1–3A 的热、无逐路过流/短路保护、功率走线仍以 24mil 自动布线为主，均未完成/未实测；详见设计审查 §2.3。
 - ERC 7 pass / 0 fail / 2 warn / 5 skip（warn：10 个显式 NC pin 计数、`power-rail` 脚本不识别 `5V_A/5V_B` 命名；skip 为无 USB/晶振/复位/BOOT/Type-C）；不改变原双路 5V 与输入保护链拓扑。
 - **仍未解决**：输入/输出电容高频纹波、SS54 防反接温升、满载 24mil 功率走线载流、总 5A 与开关 3A 的协调、每路独立过流保护均未实测/未重做，不能当满载 3A 电源签核。
 
@@ -101,7 +101,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 完整证据见 [`design-review-rev-c.md`](design-review-rev-c.md)。必须在任何“完整/无错漏”声明前关闭或由用户明确接受：
 1. 绿板已加 TC4427COA 5V 栅极驱动，但 5V 栅压下的 Rds(on)/开关损耗/温升、功率走线/保护/热设计/绿板固件仍未完成；
-2. 紫板电感仅 1.8A 额定/2.05A 饱和，不能按 LM2596 3A/路满载使用；开关 3A AC 位于 5A 保险丝前；输出电容/纹波/二极管热未证；
+2. 紫板已换 5.5A/5.7A 电感和低 ESR 电容，但开关仍仅 3A/250VAC 无 DC 额定且位于 5A 保险丝前；满载 24mil 功率走线、SS54 热、逐路过流/短路保护及实板纹波/温升未证；
 3. 蓝板 3V3 细线/输入无保护、SHT30 nRESET 直连、ESP32 供电互斥与引脚实物核对、ESP32 无固件、MPU6050-TH 依赖具体模块；
 4. 蓝/绿 J_UART1 电平/脚位不兼容，蓝 J_ACT 与绿 J_OUT 均为输出，绿板无固件，板间 active-suspension 控制链未闭合；
 5. 固件改动未经实板运行（包括后续把 HSI 降级 PWM 重配为 8MHz/ARR399=20kHz、50%中位=200）；所有板无实物 bring-up、热/EMC/纹波/带载测试；未下单。
@@ -111,23 +111,23 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 | 板 | BOM（UTF-16LE TSV） | 坐标（Pick&Place） | Gerber zip | 校验 |
 |---|---|---|---|---|
 | 蓝板 | `PIGBEAR_MAIN_BOM.csv`（**40 物料行 / 82 位号**） | `PIGBEAR_MAIN_PNP.csv` | `PIGBEAR_MAIN_GERBER.zip`（15 条目，276,944 B） | zipfile `testzip=None`；目录 `hardware/blue-main/exports/` |
-| 紫板 | `BEAR_PI_BOM.csv`（15 物料行 / 29 位号） | `BEAR_PI_PNP.csv` | `BEAR_PI_GERBER.zip`（15 条目，107,895 B） | zipfile `testzip=None`；目录 `hardware/purple-bear-pi/exports/` |
+| 紫板 | `BEAR_PI_BOM.csv`（15 物料行 / 29 位号） | `BEAR_PI_PNP.csv` | `BEAR_PI_GERBER.zip`（15 条目，108,054 B） | zipfile `testzip=None`；目录 `hardware/purple-bear-pi/exports/` |
 | 绿板 | `GREEN_CTRL_BOM.csv`（**22 物料行 / 64 位号**） | `GREEN_CTRL_PNP.csv` | `GREEN_CTRL_GERBER.zip`（15 条目，131,350 B） | zipfile `testzip=None`；目录 `hardware/green-ctrl/exports/` |
 
-> BOM 已核对关键新物料：蓝 `R_TERM=120Ω/C22787`、`R_MQ2_1=300kΩ/C23024`、`R_MQ2_2=200kΩ/C25811`、`C8/C9=10pF/C41361114`、`R_SHT_R=0Ω/C21189`、`C1=100uF 35V/C48970600`；绿 `C_Y1/C_Y2=10pF/C41361114`、`C_VLOAD=100uF 35V/C48970600`、`U_GD1/U_GD2=TC4427COA/C636890`、`C_GD1/C_GD2=100nF/C30926`；紫 `C1/C2=100uF 35V/C48970600`。Gerber/BOM 由 EDA API 重导出；未执行任何下单操作。EDA 报告自带“PASS（可以下单，仍需用户确认）”，但本文件 §4.2 的开放设计缺陷意味着**当前不建议按满额指标下单，尤其绿板/紫板大电流应用**。
+> BOM 已核对关键新物料：蓝 `R_TERM=120Ω/C22787`、`R_MQ2_1=300kΩ/C23024`、`R_MQ2_2=200kΩ/C25811`、`C8/C9=10pF/C41361114`、`R_SHT_R=0Ω/C21189`、`C1=100uF 35V/C48970600`；绿 `C_Y1/C_Y2=10pF/C41361114`、`C_VLOAD=100uF 35V/C48970600`、`U_GD1/U_GD2=TC4427COA/C636890`、`C_GD1/C_GD2=100nF/C30926`；紫 `C1/C2=100uF 35V/C2982822`、`C5/C6=220uF 10V/C2982820`、`L1/L2=33uH 5.5A/C54570617`。Gerber/BOM 由 EDA API 重导出；未执行任何下单操作。EDA 报告自带“PASS（可以下单，仍需用户确认）”，但本文件 §4.2 的开放设计缺陷意味着**当前不建议按满额指标下单，尤其绿板/紫板大电流应用**。
 
 ## 6. 三态账本
 
 ### 已完成（有产物 + 可复跑检查）
 
-- Rev C 已修正的 11 类问题（详见设计审查 §1 及补充修订）：R_TERM 12Ω→120Ω；MQ-2 分压与固件有效负载匹配；蓝/绿晶振负载 20pF→10pF 匹配 8pF CL；SHT R 脚改 0Ω 接地；三板输入/母线电容升级 35V 聚合物同封装；固件 I2C 单字节读+失败 STOP；USART2 用 PCLK1；HSE/PLL 回退分频并重配 HSI 降级 PWM 20kHz；IWDG /32；CAN 软件发送队列+失联/停机撤销旧帧；绿板新增 TC4427COA 5V 栅极驱动及去耦；
+- Rev C 已修正的 12 类问题（详见设计审查 §1 及补充修订）：R_TERM 12Ω→120Ω；MQ-2 分压与固件有效负载匹配；蓝/绿晶振负载 20pF→10pF 匹配 8pF CL；SHT R 脚改 0Ω 接地；蓝/绿输入/母线电容升级 35V 聚合物同封装；固件 I2C 单字节读+失败 STOP；USART2 用 PCLK1；HSE/PLL 回退分频并重配 HSI 降级 PWM 20kHz；IWDG /32；CAN 软件发送队列+失联/停机撤销旧帧；绿板新增 TC4427COA 5V 栅极驱动及去耦；紫板换用 5.5A/5.7A 电感及低 ESR 输入/输出电容并全板重布；
 - 蓝板 82 位号、绿板 64 位号、紫板 29 位号全部落位并进入当前 BOM/PNP；三板最终 DRC 0、交付清单 pass；
 - 目标固件 0 warnings，宿主测试 24/24、1343/1343；Python 84 passed；三套原生工程、BOM/PNP/Gerber、验证/审查文档与截图。
 
 ### 部分完成 / 必须披露
 
 - 三块板仅做工程/EDA 验证，**未打样、未上电、未实机 bring-up**；
-- 设计审查 §2 的 OPEN 项（绿板 5V 栅压下的热/开关损耗、功率布线/保护/绿板固件、紫板电感/开关/纹波、蓝板输入保护/SHT nRESET/ESP32 互斥与固件、板间接口等）仍在；
+- 设计审查 §2 的 OPEN 项（绿板 5V 栅压下的热/开关损耗、功率布线/保护/绿板固件、紫板开关额定/5A保险丝协调、功率走线/保护/纹波实测、蓝板输入保护/SHT nRESET/ESP32 互斥与固件、板间接口等）仍在；
 - 固件寄存器级改动未在硬件执行；宿主测试不覆盖外设寄存器；
 - ERC 启发式 warning（蓝 4、绿 4、紫 2），蓝/绿 3V3 细线审计 warning（140/39 段），均非 DRC 硬违规但不等于完美元件/电源签核。
 
@@ -137,7 +137,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 |---|---|---|
 | 完整复现/签核 | 原工程/网表/BOM缺失，本仓库是独立重建；且 §2 仍有已知 OPEN 设计项 | 取得原始设计做 diff；逐项关闭设计审查 §2；完成实板 bring-up、带载/热/纹波/防护/接口兼容测试 |
 | 绿板满载功率验证 | 已加 TC4427COA 5V 驱动（DRC 0），但 5V 下 Rds(on)/热/开关损耗未证、24mil 功率走线、无保护、无绿板固件 | 按目标电流重做铺铜/走线/端子/保护；实测 5V 栅压波形、温升/开关损耗；补绿板固件/板间接口定义 |
-| 紫板满载 3A/路 | 电感 1.8A 额定/2.05A 饱和、开关 3A AC、电容 ESR/纹波未证、走线 24mil | 换 5.5A 级电感/低 ESR 电解、DC 额定 ≥5A 开关/继电器、重做保护顺序与功率铺铜，实测纹波/温升/短路 |
+| 紫板满载 3A/路 | 电感/电容已升级为 5.5A/5.7A 电感和低 ESR 电容；但开关仍 3A/250VAC 无 DC 额定且位于 5A 保险丝前、走线 24mil、无逐路保护、纹波/温升/短路未实测 | 换 DC 额定 ≥5A 开关/继电器并重排保护顺序（或改 3A 保险丝并确认降额）、按目标电流重做功率铺铜、补逐路过流/短路保护，实测纹波/温升/效率/保护动作 |
 | ESP32 无线/板间协同 | 仅硬件工位，无 ESP32/绿板固件；J_UART1 电平脚位不兼容 | 核对到货模块引脚与 5V/USB 互斥；补二极管/跳线；统一板间连接器定义；编写/烧录 ESP32 与绿板固件并联调 |
 | ROS 2 实机/机械/无人机/Qi | 无 ROS 2 环境、无实机/机械输入，Qi/无人机不在范围 | 另行立项补齐，不在本硬件 Rev C 假称完成 |
 
