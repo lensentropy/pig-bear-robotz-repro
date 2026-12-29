@@ -1,7 +1,7 @@
 # 交付检查报告
 
-- 开始：2026-12-29T03:16:19.374Z
-- 结束：2026-12-29T03:16:27.511Z
+- 开始：2026-12-29T03:43:52.460Z
+- 结束：2026-12-29T03:43:59.419Z
 - 结论：PASS（可以下单，仍需用户确认）
 - 原理图页：f0b98a7640f88860
 - PCB：b131418b273d902b
@@ -9,16 +9,16 @@
 | 步骤 | 文档 | 结果 | 说明 |
 |---|---|---|---|
 | netlist-erc | schematic | PASS | {"pass":7,"fail":0,"warn":2,"skip":5} |
-| bom | schematic | PASS | {"rows":15} |
+| bom | schematic | PASS | {"rows":16} |
 | pcb-audit | pcb | PASS | {"violations":0,"warnings":0,"drc":{"ran":true,"reason":null,"violationCount":0}} |
-| gerber | pcb | PASS | {"bytes":108460} |
+| gerber | pcb | PASS | {"bytes":109785} |
 
 ## 电气检查（eda_netlist_erc）
 
 - [pass] duplicate-designator：every designator is unique
 - [warn] unconnected-pin：10 pin(s) are on no net (mark unused pins with eda_set_no_connect or wire them)
 - [pass] dangling-net：every net has at least two endpoints
-- [pass] ground-net：ground net GND has 29 pins
+- [pass] ground-net：ground net GND has 30 pins
 - [pass] shorted-component：no component has all pins on one net
 - [warn] power-rail：no power net recognised (3V3/5V/VCC/VDD/VBAT)
 - [skip] usb-data-pair：no USB D+/D- net, skipped
@@ -37,4 +37,4 @@
 
 ## 制造文件
 
-- Gerber：108460 字节
+- Gerber：109785 字节
