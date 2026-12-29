@@ -24,7 +24,8 @@
 - 板框：4400×3600 mil（111.8×91.4 mm），圆角 150 mil，2 层；4 个 φ3.2 mm NPTH 安装孔。
 - 器件/网络：**30 / 11**（GND, VIN_RAW, VIN_SW, VIN_FUSED, VIN12, SW_A, 5V_A, LED_A, SW_B, 5V_B, LED_B）；D_TVS 放在约 x=-980,y=1570 mil 的输入保护区留白。
 - 布局优化：电源输入/保护链沿左上方布置（J_IN→SW_MAIN→F1→D_REV→U1/U2），XT30 与端子分列两侧/右缘，两个 DCDC 对称分区；**Rev C 后续换用较大电感后重新放置 L1（约 x=0,y=800 mil）与 L2（约 x=700,y=-700 mil），C1/C2/C5/C6 采用新封装焊盘的原工程位置**；所有器件完全落位、无空贴。
-- 布线：Rev C 换用新电感/电容并加入 D_TVS 后重新执行 ULTRA_FAST 全板布线；规则 clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR_HI` 类（GND/VIN_RAW/VIN_SW/VIN_FUSED/VIN12/SW_A/SW_B/5V_A/5V_B）目标 60 mil/neck16，随后把自动布线产生的 60mil/30mil 轨迹调整为 **59.06mil/29.53mil（1.5mm/0.75mm）**以对齐 0.05mm 制造栅格并消除 DFM 宽度警告；`SIG` 8 mil/neck8；双面 GND 铺铜；最终 **281 段走线、32 过孔、2 个 GND 铺铜**；线宽分布 **59.06mil×185、29.53mil×84、16mil×6、8mil×6**，最小线宽 8 mil；DRC 0、交付清单 pass、PCB 审计 0 警告；Gerber 报告 109,785 B（zip 109,795 B）。VIN12 为 59.06mil×21 + 29.53mil×12；GND 59.06×85 + 29.53×43 + 16×5；其余功率网络同样是 1.5mm 干线为主加 0.75mm 颈。
+- **输入保护顺序（ChatGPT复核后调整）**：原 `J_IN/J_DC → SW_MAIN → F1 → D_REV → VIN12` 已改为 `J_IN/J_DC → VIN_RAW → F1(5A) → VIN_FUSED → SW_MAIN → VIN_SW → D_REV(SS54) → VIN12 → D_TVS/两路LM2596`；保险丝位于开关前，但 `SW_MAIN` 仍是库额定3A/250VAC、无DC额定，不构成DC额定或5A保险配合签核，建议后续替换为明确DC额定的开关/继电器或电子开关并核定总输入电流目标。
+- 布线：Rev C 换用新电感/电容并加入 D_TVS 后重新执行 ULTRA_FAST 全板布线；规则 clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR` 类（GND/VIN_RAW/VIN_FUSED/VIN_SW/VIN12/SW_A/SW_B/5V_A/5V_B）目标 **59.06mil/neck29.53**（1.5mm/0.75mm，对齐0.05mm制造栅格并消除DFM宽度警告）；`SIG` 8mil/neck6；双面GND铺铜；最终 **283段走线、32过孔、2个GND铺铜**；线宽分布 **59.06mil×198、29.53mil×79、8mil×6**，最小线宽8mil；DRC0、交付清单pass、**PCB审计0违规0警告**；Gerber报告109,519 B（zip109,519 B）。功率网络均为1.5mm干线为主加0.75mm颈。
 - 导出：`exports/BEAR_PI_BOM.csv`、`BEAR_PI_PNP.csv`、`BEAR_PI_GERBER.zip`、`eda_delivery_checklist.md`；截图 `docs/screenshots/purple_pcb.png`。
 - 最终验证数值见 `docs/verification.md`。
 
