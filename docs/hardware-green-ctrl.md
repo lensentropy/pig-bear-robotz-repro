@@ -1,7 +1,7 @@
 # 绿板 GREEN-CTRL Rev C（板载四路低边功率输出级）
 
 ## 定位
-Rev B 在 Rev A 四路 PWM 控制板基础上，按用户确认的“外接功能板载化”新增 **四路板载低边 MOSFET 功率输出级**，同时重排布局布线、补机械安装孔。**Rev C 修正了晶振负载电容与母线电容耐压/选型问题，并新增两颗 TC4427COA 双路栅极驱动器（含 2×100nF 去耦）把 3.3V 逻辑 PWM 转换为 5V 栅极驱动**；功率走线、保护、热设计和绿板固件仍有 OPEN 项，见 [`design-review-rev-c.md`](design-review-rev-c.md)。它仍是独立重实现，不是原绿色渲染图的 1:1 复刻。
+Rev B 在 Rev A 四路 PWM 控制板基础上，按用户确认的“外接功能板载化”新增 **四路板载低边 MOSFET 功率输出级**，同时重排布局布线、补机械安装孔。**Rev C 修正了晶振负载电容与母线电容耐压/选型问题，新增两颗 TC4427COA 双路栅极驱动器（含 2×100nF 去耦）把 3.3V 逻辑 PWM 转换为 5V 栅极驱动，并把 VLOAD/OUT_DRAIN 功率干线加粗到 60 mil（局部 30 mil 细颈）**；保护、热设计、GND/5V 载流、绿板固件仍有 OPEN 项，见 [`design-review-rev-c.md`](design-review-rev-c.md)。它仍是独立重实现，不是原绿色渲染图的 1:1 复刻。
 
 ## 电路与 Rev B 新增
 ### 原有控制部分（保留）
@@ -32,9 +32,9 @@ Rev B 在 Rev A 四路 PWM 控制板基础上，按用户确认的“外接功�
 - 导出：`exports/GREEN_CTRL_BOM.csv`、`GREEN_CTRL_PNP.csv`、`GREEN_CTRL_GERBER.zip`、`eda_delivery_checklist.md`；截图 `docs/screenshots/green_pcb.png`。
 
 ## 布局/布线优化与限制
-- 用户许可的 ULTRA_FAST 全板布线（Rev C 加入驱动后重布）；规则 width 8/24 mil、clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR` 类（GND/5V/3V3/VLOAD）24 mil/neck 8，`SIG` 类 8 mil/neck 6；双面 GND 铺铜；最终 **773 段走线、103 过孔、最小线宽 6 mil、DRC 0**；`U_GD1/2` 与 `C_GD1/2` 放在原板右侧留白区（x≈650/1000 mil, y≈-1250/-1000 mil），自动布线后 DRC 0。
+- 用户许可的 ULTRA_FAST 全板布线（Rev C 加入驱动并加粗功率干线后重布）；规则 clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR_HI` 类（VLOAD、OUT_DRAIN1..4）**60 mil/neck 16**；`PWR_LO` 类（GND/5V/3V3）24 mil/neck 8；`SIG` 类 8 mil/neck 6；双面 GND 铺铜；最终 **781 段走线、101 过孔、2 个 GND 铺铜、DRC 0**。线宽分布：**60mil×62、30mil×10、24mil×337、12mil×22、8mil×345、6mil×5**。VLOAD 共 26 段 60mil + 2 段 30mil，OUT_DRAIN1/2/3/4 分别以 60mil 干线（9/9/8/10 段，局部 1–3 段 30mil 细颈）连接 Q 漏极、续流二极管和 J_POUT；这相比 Rev B 的 24mil 是实质加宽，但仍未做热过孔/铺铜载流计算与满载温升实测。`U_GD1/2` 与 `C_GD1/2` 放在原板右侧留白区（x≈650/1000 mil, y≈-1250/-1000 mil）。
 - 最终 DRC/ERC/清单以 `docs/verification.md` 与 `exports/eda_delivery_checklist.md` 为准。
 - **Rev C 已修正——栅极驱动**：已加入 `U_GD1/U_GD2` TC4427COA + `C_GD1/C_GD2` 100nF，原 `R_G1..4` 输入改由 `GATE_DRV1..4` 驱动；原理图/PCB/BOM/坐标/Gerber 已更新，ERC/DRC/交付清单通过。仍需实板确认 5V BEC 跌落、驱动上升/下降沿、栅极振铃和 Q1..Q4 的 5V 导通电阻/温升；驱动器的存在不等于满载热设计已完成。
-- **Rev C 明确 OPEN——功率走线/保护**：`VLOAD/OUT_DRAIN/J_POUT` 仍是自动布线约 24 mil 路径为主，未按数安培重做加宽/铺铜/热过孔；无逐路保险丝/过流/短路/反接/过温保护，VLOAD 无输入 TVS/保险丝。VLOAD 标称建议 ≤24V（C_VLOAD 35V/SS54 40V/MOSFET 60V 有余量，但端子/铜箔/热未验证）；每个通道允许电流必须按 MOS 温升、铜宽、端子降额实测。
+- **Rev C 部分改善但仍 OPEN——功率走线/保护**：VLOAD/OUT_DRAIN 主干已改用 60mil/30mil neck（见上），覆盖率/载流温升仍需按最终电流与 PCB 铜厚热仿真或实测确认；GND/5V/3V3 仍主要为 24mil（GND 另有少量 8/12mil 颈部），未做完整电源完整性/热过孔/铺铜载流设计。无逐路保险丝/过流/短路/反接/过温保护，VLOAD 无输入 TVS/保险丝。VLOAD 标称建议 ≤24V（C_VLOAD 35V/SS54 40V/MOSFET 60V 有余量，但端子/铜箔/热未验证）；每个通道允许电流必须按 MOS 温升、铜宽、端子降额实测，不能仅凭加粗后的 DRC 0 宣称满载。
 - 未提供绿板独立固件；蓝板 J_ACT 与绿板 J_OUT 都是输出，直接对接会输出对驱；蓝/绿 J_UART1 的 5V/3V3 脚位也不同，不能直插同向排线。主动悬挂板间控制链未闭合；未做实物/热/EMC/时序验证。
 - 旧 Rev A 保存在 Git 历史中。
