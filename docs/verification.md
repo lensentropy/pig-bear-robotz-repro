@@ -71,7 +71,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 |---|---:|---|---:|---|---|---:|---|---:|---|
 | 蓝板 PIG-BEAR MAIN Rev C | 85 / 69 | 5100×3800 mil（129.5×96.5 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 2784 段、366 过孔、2 个 GND 铺铜 | 6 mil | 11 pass / 0 fail / 4 warn / 0 skip | 284,826 | [`blue-main/exports/eda_delivery_checklist.md`](../hardware/blue-main/exports/eda_delivery_checklist.md) |
 | 紫板 BEAR-Pi Rev C | 30 / 11 | 4400×3600 mil（111.8×91.4 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 281 段、32 过孔、2 个 GND 铺铜 | 8 mil（功率干线 59.06 mil） | 7 pass / 0 fail / 2 warn / 5 skip | 109,785 | [`purple-bear-pi/exports/eda_delivery_checklist.md`](../hardware/purple-bear-pi/exports/eda_delivery_checklist.md) |
-| 绿板 GREEN-CTRL Rev C | 70 / 37 | 3150×4000 mil（80.0×101.6 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 827 段、104 过孔、2 个 GND 铺铜 | 6 mil（功率干线 60 mil） | 9 pass / 0 fail / 4 warn / 2 skip | 134,192 | [`green-ctrl/exports/eda_delivery_checklist.md`](../hardware/green-ctrl/exports/eda_delivery_checklist.md) |
+| 绿板 GREEN-CTRL Rev C | 70 / 37 | 3150×4000 mil（80.0×101.6 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 817 段、105 过孔、2 个 GND 铺铜 | 6 mil（功率干线 60 mil） | 9 pass / 0 fail / 4 warn / 2 skip | 134,260 | [`green-ctrl/exports/eda_delivery_checklist.md`](../hardware/green-ctrl/exports/eda_delivery_checklist.md) |
 
 ### 4.1 Rev C 物料/网表修正与逐板说明
 
@@ -98,11 +98,11 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 - **仍未解决**：输入/输出电容高频纹波、SS54 防反接温升、满载 24mil 功率走线载流、总 5A 与开关 3A 的协调、每路独立过流保护均未实测/未重做，不能当满载 3A 电源签核。
 
 **绿板（70 器件 / 37 网络；BOM 24 个物料行，合计 70 个位号）**
-- Rev C 将晶振负载 `C_Y1/C_Y2` 由 20pF 改为 **10pF ±1% 50V C0G 0603**（`CGA0603C0G100F500JT`/C41361114），匹配 8pF CL 晶振；`C_VLOAD` 由 100µF/25V 改为 **100µF/35V 聚合物**（C48970600，同封装），为 24V 母线提供耐压余量。
+- Rev C 将晶振负载 `C_Y1/C_Y2` 由 20pF 改为 **10pF ±1% 50V C0G 0603**（`CGA0603C0G100F500JT`/C41361114），匹配 8pF CL 晶振；`C_VLOAD` 经 ChatGPT 复核由 100µF/35V 进一步升级为 **100µF/63V 聚合物 MA63V100M10X10 / C54321630**（10×10mm SMD，ESR 30mΩ@100kHz，纹波3.1A@100kHz），现耐压高于 SMBJ24A 钳位38.9V；PCB 位置移至约(950,-1700)mil并重新绑定封装。
 - **Rev C 已修正栅极驱动**：加入 `U_GD1/U_GD2` **TC4427COA**（C636890，SOIC-8，双路 1.5A 源/灌，VDD 4.5–18V，输入阈值高 2.4V/低 0.8V）由 5V BEC 供电；`U_GD1` 的 INA/INB 接 `OUT1_PWM/OUT2_PWM`，OUTA/OUTB 驱动 `GATE_DRV1/GATE_DRV2`；`U_GD2` 对应 OUT3/OUT4→GATE_DRV3/4；`R_G1..4` 输入由原 OUTn_PWM 改接 `GATE_DRV1..4`。每颗 VDD–GND 加 **100nF 0603 去耦** `C_GD1/C_GD2`（C30926），NC pin1/pin8 显式 No-Connect；加入驱动后为 64 器件/36 网络，随后 VLOAD 保护改版增至 66 器件/37 网络（见下文）。
-- Rev C 另新增 VLOAD 输入保护：`J_VLOAD` Pin1 改为 `VLOAD_RAW`，经 **`F_VLOAD`=06T5A32V（C55863132，0603，5A/32V，分断 50A@32VDC）** 后到 `VLOAD`；`D_TVS`=**SMBJ24A**（C356754，SMB，单向，Vrwm24V、VBR(min)26.7V、钳位38.9V@15.4A、600W@10/1000µs）阴极接 VLOAD、阳极接 GND。总输入保险丝不是逐路保护；TVS 钳位 38.9V 高于 C_VLOAD 35V 耐压，浪涌/降额需实板确认。
-- 重新全板 ULTRA_FAST 布线并加粗功率干线：**784 段、100 过孔、2 个 GND 铺铜**；线宽分布 **60mil×68、30mil×15、24mil×350、12mil×26、8mil×319、6mil×6**（最小 6mil）。`VLOAD_RAW` 为 4×60mil+2×30mil；`VLOAD` 为 28×60mil+5×30mil；`OUT_DRAIN1/2/3/4` 分别以 60mil 干线 9/9/8/10 段加 1–3 段 30mil 细颈连接 Q 漏极、续流二极管与 J_POUT；GND/5V/3V3 主体 24mil（GND 有少量 8/12mil 颈）。DRC 0、交付清单 pass；ERC 9 pass / 0 fail / 4 warn / 2 skip；PCB 审计 violations 0、warnings 1（`3V3` 细线审计计数 125，非硬违规）；Gerber 报告 131,652 B。
-- **P2 原理图分区整理 + 输入下拉**：28 个器件重排为 4 个并列功率通道列 + 右侧公共 VLOAD 保护/驱动区；随后按 ChatGPT 复核新增 `R_PD1..4`（10kΩ/C25804）在 OUT1..4_PWM 与 GND 间作为默认低电平下拉，现共 **70 器件/37 网络**、P2 32器件；几何审计仍5 pass/0 fail/0 warn/1 skip。全板重布：827段/104过孔/2铺铜，DRC0、交付清单pass（ERC9/0/4/2）；3V3细线审计计数124；Gerber报告134,192 B、zip134,201 B、BOM24行/70位号。**只解决驱动器输入悬空，不等于硬件使能/欠压/急停/过流联锁完成。**
+- Rev C 另新增 VLOAD 输入保护：`J_VLOAD` Pin1 改为 `VLOAD_RAW`，经 **`F_VLOAD`=06T5A32V（C55863132，0603，5A/32V，分断 50A@32VDC）** 后到 `VLOAD`；`D_TVS`=**SMBJ24A**（C356754，SMB，单向，Vrwm24V、VBR(min)26.7V、钳位38.9V@15.4A、600W@10/1000µs）阴极接 VLOAD、阳极接 GND。总输入保险丝不是逐路保护；C_VLOAD升级63V后高于TVS钳位38.9V，但仍接近SS54 40V耐压，浪涌/降额仍需实板确认。
+- 重新全板 ULTRA_FAST 布线并加粗功率干线，最新含 R_PD1..4 与63V C_VLOAD：**817 段、105 过孔、2 个 GND 铺铜**；线宽分布 **60mil×69、30mil×12、24mil×356、12mil×22、8mil×351、6mil×7**（最小 6mil）。`VLOAD_RAW` 为 4×60mil+2×30mil；`VLOAD` 为 28×60mil+5×30mil；`OUT_DRAIN1/2/3/4` 分别以 60mil 干线 9/9/8/10 段加 1–3 段 30mil 细颈连接 Q 漏极、续流二极管与 J_POUT；GND/5V/3V3 主体 24mil（GND 有少量 8/12mil 颈）。DRC 0、交付清单 pass；ERC 9 pass / 0 fail / 4 warn / 2 skip；PCB 审计 violations 0、warnings 1（`3V3` 细线审计计数 119，非硬违规）；Gerber 报告 134,260 B。
+- **P2 原理图分区整理 + 输入下拉 + 63V母线电容**：28 个器件重排为 4 个并列功率通道列 + 右侧公共 VLOAD 保护/驱动区；按 ChatGPT 复核新增 `R_PD1..4`（10kΩ/C25804）默认下拉，并把 `C_VLOAD` 换为 **MA63V100M10X10/C54321630（100µF/63V 聚合物、ESR30mΩ、纹波3.1A@100kHz、10×10mm）**；现共 **70 器件/37 网络**；几何审计仍5 pass/0 fail/0 warn/1 skip。全板重布：817段/105过孔/2铺铜，DRC0、交付清单pass（ERC9/0/4/2）；3V3细线审计计数119；Gerber报告134,260 B、zip134,252 B、BOM24行/70位号。**只解决驱动器输入悬空与电容耐压余量，不等于硬件使能/欠压/急停/过流联锁完成。**
 - **P1 原理图分区整理**：38 个控制/接口器件按顶部 5V 输入/稳压、中上 MCU/晶振/复位/去耦、左中按键、中下 I2C 上拉、底部一排接口连接器重排；115 条带网络名短引线重建并核对 U1/Y1/U2/接口关键引脚，全工程保持 66 器件/37 网络；`eda_schematic_audit` **5 pass/0 fail/0 warn/1 skip**（图框/标题栏/无符号重叠/10格全通过；修复原7个器件压标题栏和6个连接器off-grid；label-overlap无anchors跳过）；交付清单复跑仍 pass（ERC9/0/4/2、PCB DRC0、3V3审计计数125），PCB/BOM/Gerber未改写。
 - **仍未解决（不能以 pass 掩盖）**：TC4427 只保证把栅极驱动到约 5V/1.5A 峰值，Q1..Q4 为 Tokmas IRLZ44N（库参数 18mΩ@10V/25A，阈值 2.5V@250µA），5V 下 Rds(on)/开关损耗/温升仍未由实板确认；5V BEC 必须 ≥4.5V。功率干线已加粗、VLOAD 已有总输入保险丝/TVS，但 GND/5V 载流、热过孔/铺铜热设计、满载温升未验证；无逐路过流/短路/反接/过温保护，无绿板固件。详见审查记录 §1、§2.2。
 
@@ -121,9 +121,9 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 |---|---|---|---|---|
 | 蓝板 | `PIGBEAR_MAIN_BOM.csv`（**43 物料行 / 85 位号**） | `PIGBEAR_MAIN_PNP.csv` | `PIGBEAR_MAIN_GERBER.zip`（15 条目，284,809 B） | zipfile `testzip=None`；目录 `hardware/blue-main/exports/` |
 | 紫板 | `BEAR_PI_BOM.csv`（**16 物料行 / 30 位号**） | `BEAR_PI_PNP.csv` | `BEAR_PI_GERBER.zip`（15 条目，109,795 B） | zipfile `testzip=None`；目录 `hardware/purple-bear-pi/exports/` |
-| 绿板 | `GREEN_CTRL_BOM.csv`（**24 物料行 / 70 位号**） | `GREEN_CTRL_PNP.csv` | `GREEN_CTRL_GERBER.zip`（15 条目，134,201 B） | zipfile `testzip=None`；目录 `hardware/green-ctrl/exports/` |
+| 绿板 | `GREEN_CTRL_BOM.csv`（**24 物料行 / 70 位号**） | `GREEN_CTRL_PNP.csv` | `GREEN_CTRL_GERBER.zip`（15 条目，134,252 B） | zipfile `testzip=None`；目录 `hardware/green-ctrl/exports/` |
 
-> BOM 已核对关键新物料：蓝 `R_TERM=120Ω/C22787`、`R_MQ2_1=300kΩ/C23024`、`R_MQ2_2=200kΩ/C25811`、`C8/C9=10pF/C41361114`、`R_SHT_R=0Ω/C21189`、`C1=100uF 35V/C48970600`；绿 `C_Y1/C_Y2=10pF/C41361114`、`C_VLOAD=100uF 35V/C48970600`、`U_GD1/U_GD2=TC4427COA/C636890`、`C_GD1/C_GD2=100nF/C30926`、`F_VLOAD=06T5A32V/C55863132`、`D_TVS=SMBJ24A/C356754`；紫 `C1/C2=100uF 35V/C2982822`、`C5/C6=220uF 10V/C2982820`、`L1/L2=33uH 5.5A/C54570617`、`D_TVS=SMBJ15A/C357961`。Gerber/BOM 由 EDA API 重导出；未执行任何下单操作。EDA 报告自带“PASS（可以下单，仍需用户确认）”，但本文件 §4.2 的开放设计缺陷意味着**当前不建议按满额指标下单，尤其绿板/紫板大电流应用**。
+> BOM 已核对关键新物料：蓝 `R_TERM=120Ω/C22787`、`R_MQ2_1=300kΩ/C23024`、`R_MQ2_2=200kΩ/C25811`、`C8/C9=10pF/C41361114`、`R_SHT_R=0Ω/C21189`、`C1=100uF 35V/C48970600`；绿 `C_Y1/C_Y2=10pF/C41361114`、`C_VLOAD=100uF 63V/C54321630`、`R_PD1..4=10k/C25804`、`U_GD1/U_GD2=TC4427COA/C636890`、`C_GD1/C_GD2=100nF/C30926`、`F_VLOAD=06T5A32V/C55863132`、`D_TVS=SMBJ24A/C356754`；紫 `C1/C2=100uF 35V/C2982822`、`C5/C6=220uF 10V/C2982820`、`L1/L2=33uH 5.5A/C54570617`、`D_TVS=SMBJ15A/C357961`。Gerber/BOM 由 EDA API 重导出；未执行任何下单操作。EDA 报告自带“PASS（可以下单，仍需用户确认）”，但本文件 §4.2 的开放设计缺陷意味着**当前不建议按满额指标下单，尤其绿板/紫板大电流应用**。
 
 ## 6. 三态账本
 
