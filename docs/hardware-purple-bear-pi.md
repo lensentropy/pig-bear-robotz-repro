@@ -1,7 +1,7 @@
 # 紫板 BEAR-Pi Rev C（带输入保护的双路 5V 电源分配板）
 
 ## 定位
-参考图 `docs/reference/01_purple_board.jpg` 为紫色电源/接口扩展板。原板网络无法从照片恢复；本工程为独立重建。Rev B 在 Rev A 双路 5V 配电板上新增 **输入开关、保险丝、防反接二极管**，并重排布局、补机械孔。**Rev C 后续改板**已将输入/输出电容升级为低 ESR 规格，并把两路电感由 1.8A 级换成 **5.5A 额定/5.7A 饱和**的 `AGA1040330MTB`；仍保留输入开关额定/保护协调、满载功率走线与温升等 OPEN 项，见 [`design-review-rev-c.md`](design-review-rev-c.md)。
+参考图 `docs/reference/01_purple_board.jpg` 为紫色电源/接口扩展板。原板网络无法从照片恢复；本工程为独立重建。Rev B 在 Rev A 双路 5V 配电板上新增 **输入开关、保险丝、防反接二极管**，并重排布局、补机械孔。**Rev C 后续改板**已将输入/输出电容升级为低 ESR 规格，把两路电感由 1.8A 级换成 **5.5A 额定/5.7A 饱和**的 `AGA1040330MTB`，并将全部功率干线加粗到 **1.5mm（59.06mil）**、局部细颈 0.75mm（29.53mil）；仍保留输入开关额定/保护协调、满载温升/保护等 OPEN 项，见 [`design-review-rev-c.md`](design-review-rev-c.md)。
 
 ## 电路
 ### 输入保护链（Rev B 新增）
@@ -22,7 +22,7 @@
 - 板框：4400×3600 mil（111.8×91.4 mm），圆角 150 mil，2 层；4 个 φ3.2 mm NPTH 安装孔。
 - 器件/网络：**29 / 11**（GND, VIN_RAW, VIN_SW, VIN_FUSED, VIN12, SW_A, 5V_A, LED_A, SW_B, 5V_B, LED_B）。
 - 布局优化：电源输入/保护链沿左上方布置（J_IN→SW_MAIN→F1→D_REV→U1/U2），XT30 与端子分列两侧/右缘，两个 DCDC 对称分区；**Rev C 后续换用较大电感后重新放置 L1（约 x=0,y=800 mil）与 L2（约 x=700,y=-700 mil），C1/C2/C5/C6 采用新封装焊盘的原工程位置**；所有器件完全落位、无空贴。
-- 布线：Rev C 换用新电感/电容后重新执行 ULTRA_FAST 全板布线；规则 width 8/24 mil、clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR` 类（GND/VIN_RAW/VIN_SW/VIN_FUSED/VIN12/SW_A/SW_B/5V_A/5V_B）24 mil/neck 12，`SIG` 8 mil/neck 8；双面 GND 铺铜；最终 **241 段走线、31 过孔、2 个 GND 铺铜、最小线宽 8 mil（24mil×235 段、8mil×6 段）**，DRC 0、交付清单 pass、PCB 审计 0 警告；Gerber 报告 108,036 B（zip 108,054 B）。
+- 布线：Rev C 换用新电感/电容后重新执行 ULTRA_FAST 全板布线；规则 clearance 8 mil、holeToHole 12 mil、via 24/12 mil；`PWR_HI` 类（GND/VIN_RAW/VIN_SW/VIN_FUSED/VIN12/SW_A/SW_B/5V_A/5V_B）目标 60 mil/neck16，随后把自动布线产生的 60mil/30mil 轨迹调整为 **59.06mil/29.53mil（1.5mm/0.75mm）**以对齐 0.05mm 制造栅格并消除 DFM 宽度警告；`SIG` 8 mil/neck8；双面 GND 铺铜；最终 **272 段走线、28 过孔、2 个 GND 铺铜**；线宽分布 **59.06mil×178、29.53mil×82、16mil×6、8mil×6**，最小线宽 8 mil；DRC 0、交付清单 pass、PCB 审计 0 警告；Gerber 报告 108,460 B（zip 108,464 B）。各功率网络分布：5V_A 60→59.06mil×27 + 30→29.53mil×9 + 16mil×1；5V_B 59.06×22 + 29.53×11；GND 59.06×80 + 29.53×40 + 16×5；VIN_RAW 59.06×13；VIN12 59.06×19 + 29.53×12；SW_A/SW_B/VIN_SW/VIN_FUSED 也主要为 1.5mm 干线加 0.75mm 颈。
 - 导出：`exports/BEAR_PI_BOM.csv`、`BEAR_PI_PNP.csv`、`BEAR_PI_GERBER.zip`、`eda_delivery_checklist.md`；截图 `docs/screenshots/purple_pcb.png`。
 - 最终验证数值见 `docs/verification.md`。
 
@@ -30,7 +30,7 @@
 - Rev C 已修正物料：`C1/C2` 由 100µF/25V 通用电解升级为 **100µF/35V/80mΩ/1.516A** 低 ESR 聚合物（C2982822）；`C5/C6` 由 220µF/16V 通用件升级为 **220µF/10V/35mΩ/2.65A** 低 ESR 聚合物（C2982820）；`L1/L2` 由 1.8A/2.05A 的 `XRNR8040` 升级为 **5.5A/5.7A 的 AGA1040330MTB**（C54570617）。四类物料均已从原理图/PCB 重新绑定新封装并更新 BOM/PNP/Gerber。
 - **输入保护协调仍 OPEN**：`SW_MAIN` KCD11-2P-W 库额定 **3A/250VAC、无 DC 额定**，位于 `F1`（含 5A 保险丝）之前；5A 保险丝不能保护该开关。即使两路 DCDC 功率器件/电容/电感现在具备 3A/路标称余量，**整机输入电流仍应不超过开关的 3A 保守额定**（12V 输入时两路合计约 ≤2.8A 总输入，实际按效率/温升降额）；如要按 5A DC 输入使用，需换 DC 额定 ≥5A 的开关/继电器并重排保护顺序，或把保险丝换成 3A 并确认降额。
 - **防反接/逐路保护 OPEN**：`D_REV` SS54（SMA 5A/40V）在 1–3A 的导通损耗/温升需实测；无每路独立过流/短路保护；电容/电感升级只改善纹波/饱和余量，不等于整机效率、纹波、温升已测通过。
-- **大电流走线仍 OPEN**：`5V_A/5V_B/SW_A/SW_B/VIN12` 等主体虽多为 24mil 自动布线，但大电流路径（电感、输入/输出电容、输出端子、DCDC 开关节点）尚未按 3A/路做加宽/铺铜/热过孔；需要按实际载流/温升设计重做，不能只凭 DRC 0 宣称满载可用。
+- **大电流走线已加粗，热/载流验证仍 OPEN**：所有功率网络干线已达到约 1.5mm（59.06mil），局部颈部 0.75mm（29.53mil），并消除宽度栅格 DFM warning；但在 1oz 铜厚、无热过孔/额外铺铜的 2 层板上，1.5mm 走线的持续电流与温升仍取决于实际铜厚/环境/连接器/过孔，必须按目标 3A/路做热仿真或温升实测；目前不能仅凭加粗后 DRC 0 宣称满载连续工作已签核。
 - 未做实物效率/纹波/温升/带载/反接/短路测试；保险丝 5A 为标称规格，需按实际负载降额。
 - 未复刻原照片中可能的继电器/额外开关/通讯电路；本工程为独立功能设计。
 - 未设每路独立限流/过流保护，仅在总输入设保险丝与防反接；如需独立保护请后续增加。

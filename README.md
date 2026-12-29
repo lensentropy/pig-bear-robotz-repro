@@ -4,14 +4,14 @@
 >
 > 输入只有一份学生创新训练项目申请书和 9 张参考图片，没有原始嘉立创 EDA 工程、网表、BOM、固件或实物。项目书脱敏摘要见 [`docs/project-requirements.md`](docs/project-requirements.md)，每条图片证据如何落到设计见 [`docs/evidence-matrix.md`](docs/evidence-matrix.md)。
 >
-> 当前层次：**工程跑通 + 软件在环/仿真验证**。Rev C 在 Rev B 全板载版上修正了设计审查发现的确切错误（包括 CAN 终端 12Ω→120Ω、MQ-2 分压/固件负载失配、晶振负载电容、母线电容耐压、I²C/串口/时钟/看门狗/CAN 发送等），给绿板补上两颗 TC4427COA 5V 栅极驱动器及去耦并把 VLOAD/OUT_DRAIN 干线加粗到 60mil，把紫板电感/输入输出电容升级为 5.5A/5.7A 电感与低 ESR 电容、重排布线，**但仍未达到完整复现/量产签核层**：绿板 5V 栅压下的热/开关损耗与 GND/5V 载流/保护/固件、紫板开关/5A保险丝协调与功率走线/保护/实测、蓝板输入保护/SHT nRESET/ESP32 隔离、板间接口等 OPEN 项见 [`docs/design-review-rev-c.md`](docs/design-review-rev-c.md)。真实硬件、真实电机/传感器、实板性能与 ROS 2 实机联调均未验证；详见 [`docs/verification.md`](docs/verification.md)。
+> 当前层次：**工程跑通 + 软件在环/仿真验证**。Rev C 在 Rev B 全板载版上修正了设计审查发现的确切错误（包括 CAN 终端 12Ω→120Ω、MQ-2 分压/固件负载失配、晶振负载电容、母线电容耐压、I²C/串口/时钟/看门狗/CAN 发送等），给绿板补上两颗 TC4427COA 5V 栅极驱动器及去耦并把 VLOAD/OUT_DRAIN 干线加粗到 60mil，把紫板电感/输入输出电容升级为 5.5A/5.7A 电感与低 ESR 电容、重排布线并把全部功率干线加粗到 1.5mm（局部 0.75mm），**但仍未达到完整复现/量产签核层**：绿板 5V 栅压下的热/开关损耗与 GND/5V 载流/保护/固件、紫板开关/5A保险丝协调与热/保护/实测、蓝板输入保护/SHT nRESET/ESP32 隔离、板间接口等 OPEN 项见 [`docs/design-review-rev-c.md`](docs/design-review-rev-c.md)。真实硬件、真实电机/传感器、实板性能与 ROS 2 实机联调均未验证；详见 [`docs/verification.md`](docs/verification.md)。
 
 ## 交付一览
 
 | 模块 | 位置 | 当前内容 | 验证状态 |
 |---|---|---|---|
 | 蓝板主控 **PIG-BEAR MAIN Rev C** | [`hardware/blue-main/`](hardware/blue-main/) | 四页原理图（电源/主控/外设/板载模块）；2 层 129.5×96.5 mm PCB；**板载 MPU6050、SHT30、MQ-2、ESP32-DevKitM-1 工位**；4 个 NPTH；Rev C 修正 R_TERM=120Ω、MQ-2 分压 300k/200k、晶振 10pF、SHT R 0Ω、C1 35V 聚合物；BOM、坐标、Gerber、检查报告 | 82 器件 / 67 网络；DRC 0、清单 pass；**仍有 SHT nRESET、输入保护、3V3 细线等 OPEN 项**，实板未测 |
-| 紫板 **BEAR-Pi Rev C** | [`hardware/purple-bear-pi/`](hardware/purple-bear-pi/) | 双路独立 5V 配电（12V→两路 LM2596S-5.0；2×XT30 + 4P 端子/路）；**开关、5A 保险丝座、SS54 防反接**；Rev C 换 **AGA1040330MTB 33µH/5.5A/5.7A** 电感、C1/C2=100µF/35V/80mΩ、C5/C6=220µF/10V/35mΩ 低 ESR 聚合物，重排全板；4×NPTH | 29 器件 / 11 网络；DRC 0、清单 pass、审计 0 警告；**开关仍 3A/250VAC 无 DC 额定且位于 5A 保险丝前，功率走线/逐路保护/满载实测仍 OPEN**，实板未测 |
+| 紫板 **BEAR-Pi Rev C** | [`hardware/purple-bear-pi/`](hardware/purple-bear-pi/) | 双路独立 5V 配电（12V→两路 LM2596S-5.0；2×XT30 + 4P 端子/路）；**开关、5A 保险丝座、SS54 防反接**；Rev C 换 **AGA1040330MTB 33µH/5.5A/5.7A** 电感、C1/C2=100µF/35V/80mΩ、C5/C6=220µF/10V/35mΩ 低 ESR 聚合物；**全部功率干线 1.5mm（59.06mil）局部 0.75mm（29.53mil）**，重排全板；4×NPTH | 29 器件 / 11 网络；DRC 0、清单 pass、审计 0 警告；**开关仍 3A/250VAC 无 DC 额定且位于 5A 保险丝前，热/载流/逐路保护/满载实测仍 OPEN**，实板未测 |
 | 绿板 **GREEN-CTRL Rev C** | [`hardware/green-ctrl/`](hardware/green-ctrl/) | STM32F103C8T6 四路 PWM 控制板 + **四路板载 IRLZ44N 低边功率级、续流二极管、VLOAD 输入与 2P 功率输出端子**；Rev C 新增 **2×TC4427COA（5V BEC，双路 1.5A 峰值）+2×100nF 去耦**、晶振 10pF、C_VLOAD 35V 聚合物；**VLOAD/OUT_DRAIN 干线加粗至 60mil（局部 30mil）**；5V BEC；4×NPTH | **64 器件 / 36 网络**；DRC 0、清单 pass；**5V 下 Rds(on)/热/开关损耗、GND/5V 载流/保护/绿板固件仍未完成**，实板未测 |
 | 蓝板固件 | [`firmware/`](firmware/) | STM32F103VET6 寄存器级裸机；协议 v1、差速、四路悬挂 PID、互补滤波、安全状态机、CAN 电机帧；Rev C 修正 I²C 单字节读/STOP、USART2 时钟、HSE 回退分频、IWDG /32、CAN 发送队列与停机撤销、MQ-2 有效负载常数、HSI 降级 PWM 20kHz | ARM 目标构建 **0 warnings**（FLASH 13688 B、RAM 1832 B）；宿主 C 测试 **24/24、1343/1343**；**寄存器级未实板验证** |
 | 通信协议 | [`protocol/`](protocol/) | PigBear Link Protocol v1 规范、Python 编解码/流式解析、测试向量 | CRC-16 `"123456789"`→`0x29B1`；C 与 Python 6 类帧逐字节对拍通过 |
@@ -87,7 +87,7 @@ C:\ProgramData\anaconda3\python.exe -m pytest tests -q
 | 固件目标构建 | `python firmware\build.py` | 0 warnings；FLASH 镜像 **13688 / 524288 B（2.61%）**，静态 RAM **1832 / 65536 B（2.80%）** |
 | A*+DWA 真实 TCP 闭环 | `python -m sim.demo --timeout 25 --print-every 2.0` | 到达目标 `(4.10,2.30)`，`dist=0.144 m`，`elapsed=8.17 s`，`replans=10`，`fault_flags=0x00` |
 | 蓝板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；82 器件/67 网络；ERC 0 fail；DRC 0；PCB 审计 1 条 3V3 细线 warning；Gerber 报告 276,946 B（zip 276,944 B，15 条目） |
-| 紫板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；29 器件/11 网络；ERC 7 pass/0 fail/2 warn/5 skip；DRC 0；PCB 审计 0 警告；241 段/31 过孔、最小 8mil；Gerber 报告 108,036 B（zip 108,054 B，15 条目） |
+| 紫板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；29 器件/11 网络；ERC 7 pass/0 fail/2 warn/5 skip；DRC 0；PCB 审计 0 警告；272 段/28 过孔；线宽 59.06mil×178、29.53×82、16×6、8×6；Gerber 报告 108,460 B（zip 108,464 B，15 条目） |
 | 绿板 EDA Rev C | `eda_delivery_checklist` | **verdict=pass**；64 器件/36 网络；ERC 9 pass/0 fail/4 warn/2 skip；DRC 0；PCB 审计 1 条 3V3 细线 warning（110 计数）；781 段/101 过孔；VLOAD/OUT_DRAIN 60mil 干线（30mil 颈），最小 6mil；Gerber 报告 131,021 B（zip 131,032 B，15 条目） |
 
 精确命令、原始输出位置和逐项限制见 [`docs/verification.md`](docs/verification.md)。
@@ -97,7 +97,7 @@ C:\ProgramData\anaconda3\python.exe -m pytest tests -q
 - 蓝板固件引脚表与蓝板原理图完全对齐：CAN1 `PB9/PB8`，I²C1 `PB6/PB7`，I²C2 `PB10/PB11`，USART1 `PA9/PA10`，USART2 `PA2/PA3`，SPI1 LCD `PA5/PA7/PA4/PB0/PB1/PB5`，ADC `PA0/PA1`，四路悬挂 PWM `PC6..PC9`（TIM3 全重映射），SWD `PA13/PA14`，USB `PA11/PA12`，按键 `PB12/PB13`，状态灯 `PC13`。详见 [`docs/hardware-blue-main.md`](docs/hardware-blue-main.md) 与 [`firmware/include/board.h`](firmware/include/board.h)。
 - 蓝板 Rev C 仍把 MPU6050-TH、SHT30-DIS、MQ-2、ESP32-DEVKITM-1 工位做在板上；四路 `ACT1..4` 为 **5V/GND/3.3V 逻辑 PWM** 输出，不是功率输出。Rev C 修正了 CAN 终端（120Ω）、MQ-2 分压/有效负载、晶振电容、SHT R 脚和 C1；SHT nRESET/ESP32 供电互斥/输入保护仍 OPEN。
 - 绿板 Rev C 新增 `U_GD1/U_GD2` TC4427COA（由 5V BEC 供电，VDD 4.5–18V，输入兼容 3.3V 逻辑），将 `OUT1..4_PWM` 转为 `GATE_DRV1..4` 经 100Ω 驱动 IRLZ44N 栅极，每颗配 100nF 去耦 `C_GD1/C_GD2`；`VLOAD/OUT_DRAIN` 干线已加粗到 **60mil（局部 30mil 细颈）**。`VLOAD` 建议 ≤24V、只能单向低边负载。**5V BEC 必须 ≥4.5V**；5V Vgs 下的 Rds(on)/开关损耗/温升、GND/5V 载流/热过孔、逐路保护仍未实测/重做，不能按满载电流使用；`J_OUT1..4` 是输出而非输入；蓝/绿 J_UART1 电平/脚位不兼容，不能直接同向连接。
-- 紫板 Rev C 两路 5V 相互独立、**禁止并接**；输入链 `SW_MAIN → F1(5A保险丝) → D_REV(SS54) → VIN12`；`L1/L2` 已换 5.5A 额定/5.7A 饱和的 `AGA1040330MTB`，输入/输出电容换低 ESR 规格（C2982822/C2982820），但 `SW_MAIN` 仍仅 3A/250VAC 且无 DC 额定、位于 5A 保险丝之前；总输入应按开关 3A 保守限制（12V 输入约 ≤2.8A 总输入并计入效率降额），如按 5A DC 需换 DC 额定开关/继电器并重排保护；功率走线/逐路保护/满载纹波温升未验证。
+- 紫板 Rev C 两路 5V 相互独立、**禁止并接**；输入链 `SW_MAIN → F1(5A保险丝) → D_REV(SS54) → VIN12`；`L1/L2` 已换 5.5A 额定/5.7A 饱和的 `AGA1040330MTB`，输入/输出电容换低 ESR 规格（C2982822/C2982820），功率干线加粗至 1.5mm（局部 0.75mm）；但 `SW_MAIN` 仍仅 3A/250VAC 且无 DC 额定、位于 5A 保险丝之前；总输入应按开关 3A 保守限制（12V 输入约 ≤2.8A 总输入并计入效率降额），如按 5A DC 需换 DC 额定开关/继电器并重排保护；热过孔/铺铜载流、逐路保护、SS54 温升及满载纹波/效率未验证。
 
 ## 缺口与不做假声明
 
@@ -110,7 +110,7 @@ C:\ProgramData\anaconda3\python.exe -m pytest tests -q
 5. **ROS 2 未构建、未运行**：`ros2_ws/` 只是源码脚手架；真实 RPLIDAR/SLAM Toolbox/ROS 部署未验证。
 6. **串口链路未实测**：上位机的 `SerialTransport` 只测了不存在端口报错与端点解析；所有 E2E 均走 TCP 仿真。
 7. **固件↔仿真存在需在实机前统一的参数差异**：蓝板固件默认轮半径 0.0325 m / 轮距 0.160 m；仿真/上位机默认 0.060 m / 0.32 m，且报警阈值不同（如固件气体 1000 ppm、倾角 30°；仿真气体默认告警带不同）。接入实物前必须统一 `firmware/include/control.h`、`host/pigbear_host/client.py`、`sim/kinematics.py` 的几何/阈值，或通过参数标定。详见 [`docs/host.md`](docs/host.md) 与 [`docs/firmware.md`](docs/firmware.md)。
-8. **EDA 仍有余留警告 + 设计 OPEN 项**：三块板各有 4 个 φ3.2 mm 非金属安装孔、DRC 0、交付清单 pass；但蓝板 `3V3` 140 段 6 mil、绿板 `3V3` 审计计数 110 的细线 warning 低于建议（非硬违规）；蓝/绿 ERC 仍有启发式 warn；**更关键的是**[`design-review-rev-c.md`](docs/design-review-rev-c.md) §2 列出的绿板 5V 栅压热/开关损耗、GND/5V 载流/保护/固件、紫板开关/5A 保险丝协调、功率走线/逐路保护/纹波温升实测、蓝板输入保护/SHT nRESET/ESP32 供电互斥与固件、板间接口等问题仍在。因此 `verdict=pass` 只是 EDA 交付清单结论，不是量产/满载/整体系统签核。详见 [`docs/verification.md`](docs/verification.md) 和三个 `exports/eda_delivery_checklist.md`。
+8. **EDA 仍有余留警告 + 设计 OPEN 项**：三块板各有 4 个 φ3.2 mm 非金属安装孔、DRC 0、交付清单 pass；但蓝板 `3V3` 140 段 6 mil、绿板 `3V3` 审计计数 110 的细线 warning 低于建议（非硬违规）；蓝/绿 ERC 仍有启发式 warn；**更关键的是**[`design-review-rev-c.md`](docs/design-review-rev-c.md) §2 列出的绿板 5V 栅压热/开关损耗、GND/5V 载流/保护/固件、紫板开关/5A 保险丝协调、热过孔/铺铜载流/逐路保护/纹波温升实测、蓝板输入保护/SHT nRESET/ESP32 供电互斥与固件、板间接口等问题仍在。因此 `verdict=pass` 只是 EDA 交付清单结论，不是量产/满载/整体系统签核。详见 [`docs/verification.md`](docs/verification.md) 和三个 `exports/eda_delivery_checklist.md`。
 
 ### 来源与许可
 
