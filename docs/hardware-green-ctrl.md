@@ -33,6 +33,7 @@ Rev B 在 Rev A 四路 PWM 控制板基础上，按用户确认的“外接功�
 ## 工程数据
 - 原生工程：`hardware/green-ctrl/GREEN_CTRL/GREEN_CTRL.eprj3`（嘉立创 EDA Pro 4.1.128）。
 - 原理图 `Schematic1` 两页：`P1` 控制/接口（原 38 器件），`P2` 功率级/驱动/保护（Rev B 22 器件 + Rev C 4 个驱动/去耦器件 + 2 个 VLOAD 保护器件）；共 **66 器件、37 网络**（新增网络 `GATE_DRV1..4` 与 `VLOAD_RAW`）。
+- **P2 原理图分区与布局（Rev C 后续整理）**：28 个器件按 4 个并联功率通道 + 右侧公共 VLOAD 保护/栅极驱动区排列——通道列 x=90/250/410/570mil，自上而下依次 `Qn`（y=720）、`R_Gn`（610）、`R_GSn`（530）、`D_Fn`（420）、`J_POUTn`（320）；右侧公共区上方为 `J_VLOAD`(760,730)、`F_VLOAD`(900,730)、`C_VLOAD`(1060,730)、`D_TVS`(1060,610)，中部为 `U_GD1`(780,500)+`C_GD1`(950,500) 与 `U_GD2`(780,360)+`C_GD2`(950,360)。68 条带网络名短引线按原网表重建，逐引脚网表核对关键通道/驱动/保护连接不变（全工程仍 66 器件/37 网络，P2 无重复连接或悬空旧线）。`eda_schematic_audit` 结果 **5 pass / 0 fail / 0 warn / 1 skip**：图框内、不压标题栏、无符号重叠、全部 10-unit 网格通过；修复了原 `J_POUT3/J_POUT4/F_VLOAD/D_TVS` 压标题栏问题；label-overlap 因无 label anchors 跳过，最终标签外观需在 EDA GUI 目视复核。
 - PCB：`PCB1.epcb2`，3150×4000 mil（80.0×101.6 mm），圆角 120 mil，2 层；4 个 φ3.2 mm NPTH 安装孔；布局：上部为原控制/接口，底部功率级，栅极电阻紧邻 MOSFET，输出端子靠板边。
 - 导出：`exports/GREEN_CTRL_BOM.csv`、`GREEN_CTRL_PNP.csv`、`GREEN_CTRL_GERBER.zip`、`eda_delivery_checklist.md`；截图 `docs/screenshots/green_pcb.png`。
 
