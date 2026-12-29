@@ -1,7 +1,7 @@
 # 交付检查报告
 
-- 开始：2026-12-29T06:59:23.501Z
-- 结束：2026-12-29T06:59:35.876Z
+- 开始：2026-12-29T07:05:39.620Z
+- 结束：2026-12-29T07:05:49.786Z
 - 结论：PASS（可以下单，仍需用户确认）
 - 原理图页：4563bb2d0ab10bdc
 - PCB：3e6588c8d8e93cf7
@@ -9,16 +9,16 @@
 | 步骤 | 文档 | 结果 | 说明 |
 |---|---|---|---|
 | netlist-erc | schematic | PASS | {"pass":11,"fail":0,"warn":4,"skip":0} |
-| bom | schematic | PASS | {"rows":44} |
+| bom | schematic | PASS | {"rows":45} |
 | pcb-audit | pcb | PASS | {"violations":0,"warnings":2,"drc":{"ran":true,"reason":null,"violationCount":0}} |
-| gerber | pcb | PASS | {"bytes":285920} |
+| gerber | pcb | PASS | {"bytes":288728} |
 
 ## 电气检查（eda_netlist_erc）
 
 - [pass] duplicate-designator：every designator is unique
 - [warn] unconnected-pin：72 pin(s) are on no net (mark unused pins with eda_set_no_connect or wire them)
 - [pass] dangling-net：every net has at least two endpoints
-- [pass] ground-net：ground net GND has 85 pins
+- [pass] ground-net：ground net GND has 87 pins
 - [pass] shorted-component：no component has all pins on one net
 - [pass] power-rail：2 power net(s) (5V, 3V3) feed 11 IC power pin(s)
 - [pass] decoupling：every power rail has a capacitor to GND
@@ -40,4 +40,4 @@
 
 ## 制造文件
 
-- Gerber：285920 字节
+- Gerber：288728 字节
