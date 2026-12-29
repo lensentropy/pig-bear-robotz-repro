@@ -112,7 +112,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 完整证据见 [`design-review-rev-c.md`](design-review-rev-c.md)。必须在任何“完整/无错漏”声明前关闭或由用户明确接受：
 1. 绿板已加 TC4427COA 5V 栅极驱动、输入10k下拉、VLOAD/OUT_DRAIN 60mil 干线、VLOAD总输入5A保险丝+SMBJ24A TVS；但5V栅压下Rds(on)/开关损耗/温升、GND/5V载流、逐路/反接/过温保护、硬件使能/UVLO/急停联锁、绿板固件仍未完成；蓝板PWM 50%中位与绿板单向低边零命令语义不兼容，不能直接联调；
-2. 紫板已换 5.5A/5.7A 电感、低 ESR 电容、功率干线 1.5mm（局部0.75mm）并新增 VIN12 TVS SMBJ15A（仅12V标称）；但开关仍仅3A/250VAC无DC额定且位于5A保险丝前；SS54热、无逐路过流/短路保护、热过孔/铺铜载流与实板纹波/温升/浪涌未证；
+2. 紫板已换 5.5A/5.7A 电感、低 ESR 电容、功率干线 1.5mm（局部0.75mm）并新增 VIN12 TVS SMBJ15A（仅12V标称）；输入保护顺序已调整为 `VIN_RAW→F1(5A保险丝)→VIN_FUSED→SW_MAIN→VIN_SW→D_REV→VIN12`；但开关仍仅库额定3A/250VAC、无DC额定，不能据此签DC载流；SS54热、无逐路过流/短路保护、热过孔/铺铜载流与实板纹波/温升/浪涌未证；
 3. 蓝板 3V3 细线/输入无保护、SHT30 nRESET 直连、ESP32 供电互斥与引脚实物核对、ESP32 无固件、MPU6050-TH 依赖具体模块；
 4. 蓝/绿 J_UART1 电平/脚位不兼容，蓝 J_ACT 与绿 J_OUT 均为输出，绿板无固件，板间 active-suspension 控制链未闭合；
 5. 固件改动未经实板运行（包括后续把 HSI 降级 PWM 重配为 8MHz/ARR399=20kHz、50%中位=200）；所有板无实物 bring-up、热/EMC/纹波/带载测试；未下单。
@@ -140,15 +140,15 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 - 三块板仅做工程/EDA 验证，**未打样、未上电、未实机 bring-up**；
 - 设计审查 §2 的 OPEN 项（绿板 5V 栅压下的热/开关损耗、功率布线/保护/绿板固件、紫板开关额定/5A保险丝协调、功率走线/保护/纹波实测、蓝板输入保护/SHT nRESET/ESP32 互斥与固件、板间接口等）仍在；
 - 固件寄存器级改动未在硬件执行；宿主测试不覆盖外设寄存器；
-- ERC 启发式 warning（蓝 4、绿 4、紫 2），蓝/绿 3V3 细线审计 warning（140/125 计数），均非 DRC 硬违规但不等于完美元件/电源签核。
+- ERC 启发式 warning（蓝 4、绿 4、紫 2）；蓝/绿 PCB 审计仍有 3V3 细线 warning（当前蓝 147、绿 119 计数），蓝另有 via-standard 6 个，均非 DRC 硬违规但不等于电源完整性/制造签核。
 
 ### 阻塞与解锁
 
 | 阻塞 | 原因 | 解锁步骤 |
 |---|---|---|
 | 完整复现/签核 | 原工程/网表/BOM缺失，本仓库是独立重建；且 §2 仍有已知 OPEN 设计项 | 取得原始设计做 diff；逐项关闭设计审查 §2；完成实板 bring-up、带载/热/纹波/防护/接口兼容测试 |
-| 绿板满载功率验证 | 已加 TC4427COA 5V 驱动、VLOAD/OUT_DRAIN 60mil 干线、VLOAD 总输入 5A/32V 保险丝+SMBJ24A TVS（DRC 0）；但 5V 下 Rds(on)/热/开关损耗未证、GND/5V 载流/热过孔未做、无逐路/反接/过温保护、无绿板固件 | 按目标电流做热过孔/铺铜/端子/逐路保护；校核保险丝涌流/容差与 TVS 38.9V 钳位对 35V 电容的应力；实测 5V 栅压波形、温升/开关损耗；补绿板固件/板间接口定义 |
-| 紫板满载 3A/路 | 已升级 5.5A/5.7A 电感、低 ESR 电容、功率干线 1.5mm/0.75mm并加 SMBJ15A TVS（DRC 0、审计0警告）；但开关仍 3A/250VAC 无 DC 额定且位于 5A 保险丝前、热过孔/铺铜载流未做、无逐路保护、纹波/温升/短路/浪涌未实测 | 换 DC 额定 ≥5A 开关/继电器并重排保护顺序（或改 3A 保险丝并确认降额）、按目标电流做热过孔/铺铜、补逐路过流/短路保护，实测纹波/温升/效率/保护动作 |
+| 绿板满载功率验证 | 已加 TC4427COA 5V 驱动+R_PD1..4 10k输入下拉、VLOAD/OUT_DRAIN 60mil干线、VLOAD总输入5A/32V保险丝+SMBJ24A TVS、C_VLOAD升级100µF/63V聚合物（DRC0）；但驱动器仍距Q1/Q3约45.72/34.29mm，自动重排试验出现41项DRC已回退；5V下Rds(on)/热/开关损耗未证；GND/5V载流/热过孔未做；硬件使能/UVLO/急停/故障锁存、逐路/反接/过温保护无；无绿板固件，蓝绿PWM语义不兼容 | 手工重排驱动器和去耦靠近MOS并锁定功率区；按目标电流做热过孔/铺铜/端子/逐路保护；校核F_VLOAD涌流/容差与TVS 38.9V对SS54 40V/MOS 60V/C63V应力；实测5V栅压波形/温升/开关损耗；补绿板固件/板间专用协议（停止=CCR0+硬件禁能） |
+| 紫板满载 3A/路 | 已升级5.5A/5.7A电感、低ESR电容、功率干线1.5mm/0.75mm、SMBJ15A TVS（DRC0、审计0警告），输入保险丝已移至开关前；但SW_MAIN仍3A/250VAC无DC额定、热过孔/铺铜载流未做、无逐路保护、纹波/温升/短路/浪涌未实测；纸面估算C1/C2在12→5V/3A理想RMS纹波1.48A接近其1.516A额定，DCR铜损0.702W/只（不含磁芯损耗） | 换有明确DC额定的开关/继电器/电子开关并按总输入电流目标核定保护配合；评估C1/C2并联/更高纹波额定、改进热过孔/铺铜、补逐路过流/短路保护，实测纹波/温升/效率/保护动作 |
 | ESP32 无线/板间协同 | 仅硬件工位，无 ESP32/绿板固件；J_UART1 电平脚位不兼容 | 核对到货模块引脚与 5V/USB 互斥；补二极管/跳线；统一板间连接器定义；编写/烧录 ESP32 与绿板固件并联调 |
 | ROS 2 实机/机械/无人机/Qi | 无 ROS 2 环境、无实机/机械输入，Qi/无人机不在范围 | 另行立项补齐，不在本硬件 Rev C 假称完成 |
 
@@ -158,5 +158,5 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 - 设计审查：`docs/design-review-rev-c.md`（已修正错误证据 + 未关闭项）
 - EDA：每板 `exports/eda_delivery_checklist.md` 与 BOM/PNP/Gerber；工程源在各板 eprj3 文件夹
 - 上位机截图：`docs/screenshots/host_dashboard.png`（由 `tests/test_gui.py` 真实 `QWidget.grab().save()` 生成）
-- 各板 PCB 截图：`docs/screenshots/blue_pcb.png`、`purple_pcb.png`、`green_pcb.png`（Rev B 布局；Rev C 仅属性/物料变更，铜布线与截图保持一致）
+- 各板 PCB 截图：`docs/screenshots/blue_pcb.png`、`purple_pcb.png`、`green_pcb.png`；其中 **green_pcb.png 已在绿板输入下拉/63V C_VLOAD 重布后刷新**。蓝板、紫板经历输入保护/过孔/走线修改，旧截图可能仍为较早布局；最终铜布线以各自 EDA 工程与 Gerber 为准，最终截图需从 EDA 重新导出复核。
 - 协议向量：`protocol/test_vectors.json`
