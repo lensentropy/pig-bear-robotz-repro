@@ -6,6 +6,7 @@ Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；**R
 ## 工程文件与图页
 - 原生工程：`hardware/blue-main/PIG_BEAR_MAIN/PIG_BEAR_MAIN.eprj3`（嘉立创 EDA Pro 4.1.128，文件夹式）。
 - 原理图 `Schematic1` 四页：`P1` 电源，`P4` 主控核心，`P3` 外设接口，`P5` 板载传感器/无线模块。
+- **原理图分区整理（Rev C 后续）**：四页逐一做几何/分区检查并修正——`P1` 电源页与 `P5` 传感器/无线页原布局已通过审计；`P3` 外设接口页保留通信/传感器/按键功能块，将原来压在标题栏的 `J_ACT3/J_ACT4` 移到左下角与 `J_ACT1/J_ACT2` 组成 2×2 执行器接口区（(110,150)/(290,150)/(110,60)/(290,60)），6 条带网络名短引线保持 `5V/GND/ACT3_PWM/ACT4_PWM`；`P4` 主控核心页保留晶振/去耦/复位/USB 功能块，将大型 100 脚 `U3` 由 (500,410) 上移到 (500,530)、把 `C_NRST/R_BOOT1/J_USB/R_USB1/R_USB2` 对齐 10-unit 网格，86 条与 U3/复位/USB 相连短引线按原网表重建。四页 `eda_schematic_audit` 均为 **5 pass / 0 fail / 0 warn / 1 skip**（图框/标题栏/无符号重叠/10-unit 网格全通过；label-overlap 因无 label anchors 跳过，最终标签外观需 EDA GUI 目视复核）；全工程网表保持 **82 器件/67 网络**，`P3` 100 条、`P4` 132 条引线，交付清单复跑 pass（ERC 11/0/4/0，PCB DRC0/审计警告保持原样）。
 - PCB：`pcb/PCB1.epcb2`；板框 5100×3800 mil（129.5×96.5 mm），圆角 150 mil，2 层；4 个 φ3.2 mm 非金属安装孔 `MH1..MH4`。
 - 导出：`exports/PIGBEAR_MAIN_BOM.csv`、`PIGBEAR_MAIN_PNP.csv`、`PIGBEAR_MAIN_GERBER.zip`、`eda_delivery_checklist.md`；画布截图 `docs/screenshots/blue_pcb.png`。
 
