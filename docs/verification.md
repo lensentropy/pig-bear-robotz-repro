@@ -69,13 +69,13 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 | 板 | 器件/网络 | 板框 / 机械孔 | DRC 违规 | 交付清单 | 走线/过孔/铺铜 | 最小线宽 | ERC | Gerber 报告字节 | 最终报告 |
 |---|---:|---|---:|---|---|---:|---|---:|---|
-| 蓝板 PIG-BEAR MAIN Rev C | 83 / 67 | 5100×3800 mil（129.5×96.5 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 2762 段、360 过孔、2 个 GND 铺铜 | 6 mil | 11 pass / 0 fail / 4 warn / 0 skip | 278,562 | [`blue-main/exports/eda_delivery_checklist.md`](../hardware/blue-main/exports/eda_delivery_checklist.md) |
+| 蓝板 PIG-BEAR MAIN Rev C | 84 / 68 | 5100×3800 mil（129.5×96.5 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 2772 段、363 过孔、2 个 GND 铺铜 | 6 mil | 11 pass / 0 fail / 4 warn / 0 skip | 283,047 | [`blue-main/exports/eda_delivery_checklist.md`](../hardware/blue-main/exports/eda_delivery_checklist.md) |
 | 紫板 BEAR-Pi Rev C | 30 / 11 | 4400×3600 mil（111.8×91.4 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 281 段、32 过孔、2 个 GND 铺铜 | 8 mil（功率干线 59.06 mil） | 7 pass / 0 fail / 2 warn / 5 skip | 109,785 | [`purple-bear-pi/exports/eda_delivery_checklist.md`](../hardware/purple-bear-pi/exports/eda_delivery_checklist.md) |
 | 绿板 GREEN-CTRL Rev C | 66 / 37 | 3150×4000 mil（80.0×101.6 mm），2 层，4×φ3.2 mm NPTH | **0** | **pass**（0 failed / 0 skipped） | 784 段、100 过孔、2 个 GND 铺铜 | 6 mil（功率干线 60 mil） | 9 pass / 0 fail / 4 warn / 2 skip | 131,652 | [`green-ctrl/exports/eda_delivery_checklist.md`](../hardware/green-ctrl/exports/eda_delivery_checklist.md) |
 
 ### 4.1 Rev C 物料/网表修正与逐板说明
 
-**蓝板（83 器件 / 67 网络；BOM 41 个物料行，合计 83 个位号）**
+**蓝板（84 器件 / 68 网络；BOM 42 个物料行，合计 84 个位号）**
 - Rev C 已确认修正：
   - `R_TERM` 由 Rev B 的 **12Ω**（`0603WAF120JT5E`/C22791）改为 **120Ω ±1% 0603**（`0603WAF1200T5E`/C22787）；网表连接仍为 `CANH–R_TERM–CANL`。这是 Rev B 交付中的真实硬错误，已从原理图属性、PCB 器件属性、BOM/PNP/Gerber 全链更新。
   - `R_MQ2_1/R_MQ2_2` 由 30kΩ/20kΩ 改为 **300kΩ/200kΩ**（`0603WAF3003T5E`/C23024、`0603WAF2003T5E`/C25811），分压比保持 0.4/×2.5；传感器实际负载 = 10kΩ ‖ (300kΩ+200kΩ) = **9803.9216Ω**；固件 `BOARD_MQ2_RL_OHM` 从 10000 改为 9803.9216f，避免按 10k 高估 Rs/ppm。
@@ -86,6 +86,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 - ERC 仍为 11 pass / 0 fail / 4 warn / 0 skip（warn：71 个未用 pin 的 NC 计数、reset 脚本误报、BOOT1 下拉未被识别、Type-C CC 5.1k 未被识别）；PCB 审计 violations 0、warnings 1（`3V3` 140 段 6 mil 低于建议 16 mil，非硬违规）。
 - **原理图分区整理**：四页审计结果——`P1` 电源、`P5` 传感器/无线原布局本就 5 pass/0 fail/0 warn；`P3` 外设接口将压标题栏的 `J_ACT3/J_ACT4` 移到左下 2×2 执行器区并重建 6 条网络短引线；`P4` 主控核心将大型 `U3` 上移至 (500,530)、五个 off-grid 器件对齐网格并重建 86 条短引线。四页 `eda_schematic_audit` 均 **5 pass/0 fail/0 warn/1 skip**；网表核对关键引脚保持 82 器件/67 网络；交付清单复跑 pass（ERC11/0/4/0、PCB DRC0/审计警告不变），PCB/BOM/Gerber 未改写。
 - **Rev C 新增蓝板输入 TVS**：在 P1 `VIN_12V`–GND 之间新增 `D_TVS = SMBJ15A`（C357961，SMB，单向：Vrwm15V、VBR(min)16.7V、钳位24.4V@24.59A、600W@10/1000µs），仅适用于 12V 标称输入；阴极接 `VIN_12V`、阳极接 GND。PCB 将其放在输入侧上方约 (-1750,1650) mil，避开 J1 机械脚并重新用 KEEP 布线接至 VIN_12V/GND；全工程增至 **83 器件 / 67 网络**，2762 段/360 过孔/2个GND铺铜，DRC 0、交付清单 pass（ERC 11/0/4/0；3V3 审计计数 140 不变）；Gerber 报告 278,562 B、zip 278,551 B、BOM 41 行/83 位号。**没有增加保险丝/防反接/TVS之外的保护，也不能替代限流电源**；TVS 浪涌能量/热降额未实测。
+- **Rev C 新增蓝板输入保险丝**：`J1` Pin2 与 `J2` Pin1 改接新网 `VIN_RAW`，经 **`F_IN = 06T2.5A32V`**（C529801，0603 贴片保险丝，R0603 焊盘字符串，**2.5A/32V**，分断 50A）后成为 `VIN_12V`；下游 `D_TVS/C1/C2/U1/R_VBAT1` 仍接 `VIN_12V`。PCB 将 F_IN 放在约 (-1750,1450) mil，删除旧 VIN_12V 走线后 KEEP 重布 VIN_RAW/VIN_12V/GND 等；最终 **84 器件 / 68 网络**，2772 段/363 过孔/2铺铜，其中 VIN_RAW/VIN_12V 共 39 段（38×24mil + 1×16mil 颈）、DRC 0、交付清单 pass（ERC 11/0/4/0）；Gerber 报告 283,047 B、zip 283,062 B、BOM 42行/84位号。PCB 审计现有 2 条 warning：3V3 细线 140 计数 + 3 个 VIN_12V 新过孔为 0.30/0.51mm 非推荐规格（≥0.30 孔/推荐0.3/0.6）。**仍无防反接；保险丝 2.5A 的启动涌流/温度降额/分断配合未实测，不能替代受控限流电源**。
 
 **紫板（30 器件 / 11 网络；BOM 16 个物料行，合计 30 个位号）**
 - Rev C 后续改板将功率链关键物料升级并重新绑定新封装：`L1/L2` 由 1.8A/2.05A 的 `XRNR8040-33uH/M` 换成 **AGA1040330MTB**（33µH，额定 **5.5A**、饱和 **5.7A**、DCR 78mΩ，C54570617，11.6×10.1mm 封装）；`C1/C2` 由 100µF/25V 通用件改为 **KNM2100UF35V149EC0055**（100µF/35V，ESR 80mΩ@100kHz，纹波 1.516A@100kHz，C2982822）；`C5/C6` 由 220µF/16V 通用件改为 **KNM2220UF10V149EC0050**（220µF/10V，ESR 35mΩ@100kHz，纹波 2.65A@100kHz，C2982820）。另新增 **D_TVS=SMBJ15A**（C357961，SMB，单向，Vrwm 15V、VBR(min) 16.7V、钳位 24.4V@24.59A、600W@10/1000µs），阴极接 `VIN12`、阳极接 GND，由 D_REV 阻断反接。全板重布并按 `PWR_HI` 类把全部功率网目标 60mil/neck16，再将 60/30mil 轨迹调为 **59.06/29.53mil（1.5/0.75mm）**对齐制造栅格：最终 **281 段、32 过孔、2 个 GND 铺铜**，线宽分布 **59.06mil×185、29.53mil×84、16mil×6、8mil×6**，min8mil；VIN12 为 59.06mil×21 + 29.53×12；DRC 0、交付清单 pass、PCB 审计 0 警告（DFM 宽度栅格 warning 已消除）；Gerber 报告 109,785 B。
@@ -116,7 +117,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 | 板 | BOM（UTF-16LE TSV） | 坐标（Pick&Place） | Gerber zip | 校验 |
 |---|---|---|---|---|
-| 蓝板 | `PIGBEAR_MAIN_BOM.csv`（**41 物料行 / 83 位号**） | `PIGBEAR_MAIN_PNP.csv` | `PIGBEAR_MAIN_GERBER.zip`（15 条目，278,551 B） | zipfile `testzip=None`；目录 `hardware/blue-main/exports/` |
+| 蓝板 | `PIGBEAR_MAIN_BOM.csv`（**42 物料行 / 84 位号**） | `PIGBEAR_MAIN_PNP.csv` | `PIGBEAR_MAIN_GERBER.zip`（15 条目，283,062 B） | zipfile `testzip=None`；目录 `hardware/blue-main/exports/` |
 | 紫板 | `BEAR_PI_BOM.csv`（**16 物料行 / 30 位号**） | `BEAR_PI_PNP.csv` | `BEAR_PI_GERBER.zip`（15 条目，109,795 B） | zipfile `testzip=None`；目录 `hardware/purple-bear-pi/exports/` |
 | 绿板 | `GREEN_CTRL_BOM.csv`（**24 物料行 / 66 位号**） | `GREEN_CTRL_PNP.csv` | `GREEN_CTRL_GERBER.zip`（15 条目，131,676 B） | zipfile `testzip=None`；目录 `hardware/green-ctrl/exports/` |
 
@@ -127,7 +128,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 ### 已完成（有产物 + 可复跑检查）
 
 - Rev C 已修正的 14 类问题（详见设计审查 §1 及补充修订）：R_TERM 12Ω→120Ω；MQ-2 分压与固件有效负载匹配；蓝/绿晶振负载 20pF→10pF 匹配 8pF CL；SHT R 脚改 0Ω 接地；蓝/绿输入/母线电容升级 35V 聚合物同封装；固件 I2C 单字节读+失败 STOP；USART2 用 PCLK1；HSE/PLL 回退分频并重配 HSI 降级 PWM 20kHz；IWDG /32；CAN 软件发送队列+失联/停机撤销旧帧；绿板新增 TC4427COA 5V 栅极驱动及去耦；紫板换用 5.5A/5.7A 电感及低 ESR 输入/输出电容并全板重布；绿板 VLOAD 加总输入 5A/32V 保险丝与 SMBJ24A TVS、VLOAD/OUT_DRAIN 加粗到 60mil；紫板全部功率干线加粗到 1.5mm/0.75mm并加 VIN12 SMBJ15A TVS；
-- 蓝板 83 位号、绿板 66 位号、紫板 30 位号全部落位并进入当前 BOM/PNP；三板最终 DRC 0、交付清单 pass；
+- 蓝板 84 位号、绿板 66 位号、紫板 30 位号全部落位并进入当前 BOM/PNP；三板最终 DRC 0、交付清单 pass；
 - 目标固件 0 warnings，宿主测试 25/25、1351/1351；Python 84 passed；三套原生工程、BOM/PNP/Gerber、验证/审查文档与截图。
 
 ### 部分完成 / 必须披露
