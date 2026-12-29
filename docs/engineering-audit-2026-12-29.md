@@ -1,4 +1,6 @@
-# Rev C 三板静态审计报告（2026-12-29）
+# Rev C 三板静态审计报告（2026-12-29，历史快照）
+
+> **历史文件**：以下为Rev D修改前的输入快照审计，不复述当前状态。Rev D结果、修正后的启发式告警解释与剩余风险见[`rev-d-release-review.md`](rev-d-release-review.md)、[`engineering-audit/rev_d_audit_report.md`](../engineering-audit/rev_d_audit_report.md)。其中旧报告称BOOT1缺下拉系规则推断，最终原生网络证实R_BOOT1=10kΩ存在；旧PCB库名称漂移7+2项已在Rev D原生重绑关闭。
 
 > 本报告基于上传 ZIP 中的 EasyEDA Pro 原生 PCB 文件、BOM、CPL/PNP、Gerber ZIP 和已有 EDA checklist。它不替代 JLCEDA Pro 原生 DRC/ERC 重跑、原理图 GUI 目视检查、实板 bring-up、热/浪涌/EMC 测试。
 

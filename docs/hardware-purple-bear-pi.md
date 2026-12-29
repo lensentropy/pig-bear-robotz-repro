@@ -1,4 +1,13 @@
-# 紫板 BEAR-Pi Rev C（双路 5V 电源分配板）
+# 紫板 BEAR-Pi Rev D（双路 5V 电源分配板；含 Rev C 历史沿革）
+
+> **Rev D当前口径（2026-12-29）**：原生工程、最终BOM/PNP/Gerber及丝印/标题栏已更新为Rev D。详见[`rev-d-release-review.md`](rev-d-release-review.md)与[`engineering-audit/rev_d_audit_report.md`](../engineering-audit/rev_d_audit_report.md)。本页“Rev C/R2026-12-29历史复核”的旧1.516A输入电容、旧字节数等描述不再代表当前板；Rev D以本摘要及最终导出为准。
+
+## Rev D 原生修订摘要（2026-12-29）
+
+- **C1/C2输入电容升级**：由KNSCHA `KNM2100UF35V149EC0055`（C2982822，100uF/35V、±20%、2000h@105℃、ESR80mΩ@100kHz、纹波1.516A@100kHz、最大高7.0mm）改为DMBJ振宝佳`JBLM2101M035C077RTM 100UF 35V`（C19270709，100uF/35V、±20%、2000h@105℃、ESR80mΩ@100kHz、纹波1.87A@100kHz、最大高7.7mm）。新封装`CAP-SMD_BD6.3-L6.5-W6.5-LS7.0-FD`，相对旧版高度+0.7mm、LS 7.2→7.0mm，已完成原生替换、导入与铺铜重建。
+- **纸面效果**：保持原审计的CCM估算，3A/路、12V输入时I_CIN,rms约1.479A，额定余量由1.516A的约2.4%提高到1.87A的约26.4%；10V时1.500A对应约1.1%→约24.7%。这是目录100kHz额定值与理论估算的比较，**不是实板或降额签核**；实际输入范围/频率/高温寿命/偏置/温升和+0.7mm装配限高仍须确认。
+- **版本与原生结果**：有效丝印`BEAR-Pi REV D`、P1标题栏`Rev D`；最终checklist pass，ERC 7/0/2/5、PCB审计0告警、DRC 0；30器件/11网络、283段走线/32有效过孔/2 GND铺铜。新截图[`purple_pcb_revD.png`](screenshots/purple_pcb_revD.png)。主功率走线/布局未重做。
+- **仍OPEN**：`SW_MAIN=KCD11-2P-W`无DC额定且停产/无库存仍是生产放行阻塞；J_IN/J_DC并接只能二选一；两路Buck功率回路未重排；逐路/反接/过温保护、热/纹波/浪涌/EMC实测均未完成。ERC的`power-rail`提示是规则不识别`VIN12/5V_A/5V_B`等自定义网络名，并未据此宣称电源签核。
 
 ## 当前状态
 

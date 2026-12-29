@@ -1,4 +1,12 @@
-# 蓝板 PIG-BEAR MAIN Rev C（全板载 STM32F103VET6 主控板）
+# 蓝板 PIG-BEAR MAIN Rev D（全板载 STM32F103VET6 主控板；含 Rev C 历史沿革）
+
+> **Rev D当前口径（2026-12-29）**：原生PCB/原理图、最终BOM/PNP/Gerber和丝印/标题栏均已更新为Rev D。详见[`rev-d-release-review.md`](rev-d-release-review.md)与[`engineering-audit/rev_d_audit_report.md`](../engineering-audit/rev_d_audit_report.md)。本页下方是Rev C设计沿革；其中有关旧绑定、旧导出字节数和“BOOT1疑似缺失”的表述均为当时审计状态。Rev D已将C1、C8/C9、R_MQ2_1、R_MQ2_2、R_SHT_R、R_TERM共7个器件在原理图与PCB重新绑定到正确的库器件，最终活动绑定/内嵌元数据/导出文件一致，原生交付清单重跑pass、DRC=0。最终核心指标：**88器件/69网络、2815段走线/369个有效过孔、2个GND铺铜**；最终产物以[`exports/`](../hardware/blue-main/exports/)和Rev D静态审计为准。J1/J2并接、ESP32 USB反灌、L1约1.8A额定以及蓝绿接口/语义风险仍未关闭。
+
+### Rev D 原生修订摘要（2026-12-29）
+
+- **库绑定修复**：7个器件的有效`DeviceName.uuid`与原理图`Device` UUID一致，内嵌DEVICE的MPN、Supplier Part、Value、封装与最终原生导出BOM/PNP一致。修复的是库引用，不是修改CSV。旧审计的“BOOT1无下拉”已由最终原生PAD_NET反证：`R_BOOT1=10kΩ`接`BOOT1–GND`，本轮未重复加件；`NRST`的RC/按键与Type-C CC的5.1kΩ下拉亦实际存在，旧ERC的boot/reset/type-c-cc为规则误报（原始告警仍保留在最终checklist中）。
+- **版本标识**：PCB活动丝印由旧`REV B`改为`STM32F103VET6 / REV D`，P1/P3/P4/P5四页标题栏Version=`Rev D`。最终原生checklist：ERC 11 pass/0 fail/4 warn/0 skip；PCB审计0违规、2个告警（3V3 6mil×147、via-standard×6）；原生DRC 0；BOM 45行/88位号、PNP 88行。
+- **未改内容**：未改电路拓扑、器件位置/旋转、走线/过孔或铺铜几何；未以改板名义掩盖L1电流能力、双输入并接、ESP32反灌和板间接口OPEN项。最终截图见[`docs/screenshots/blue_pcb_revD.png`](screenshots/blue_pcb_revD.png)。
 
 ## 版本定位
 Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；**Rev C 在 Rev B 基础上修正设计审查发现的器件/网表/固件错误**（见 [`design-review-rev-c.md`](design-review-rev-c.md)）。仍是**基于图片与项目书的独立重实现**，不是原板 1:1 复刻。旧 Rev A/Rev B 保存在 Git 历史中。所有功能不再依赖外部飞线：MPU6050、SHT30、MQ-2 与 ESP32 开发板工位直接做在板内；原有 4P/3P 接口保留为测试/扩展口。
@@ -46,7 +54,7 @@ Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；**R
 - 固件按 MPU6050 寄存器与 SHT30 0x44 编写；Rev C 修复 I²C 单字节读（WHO_AM_I）等驱动错误，但只在宿主编译/单测层面验证，**未实板运行**。ESP32 模块未提供独立固件；官方不同文档的 UART 引脚标记有冲突，库符号为 pin32=TX/pin33=RX，到货须按实物核对；模块 5V 与 USB 同时接入的互斥要求未加隔离二极管/跳线。
 - `U_SHT.6 nRESET` 当前为显式 NC；Sensirion SHT3x-DIS 数据手册建议未使用时悬空，或经至少2kΩ串联电阻接VDD。pin7 R经0Ω接VSS。该连接符合未使用 nRESET 的推荐方式，仍需实板确认上电复位与通信恢复。
 - MQ-2 实际外部分压负载已由 300k/200k 降为可忽略（有效 RL=9803.9216Ω，固件已同步）；但 R0/ppm 仍用标称值、未做传感器标定；`R_MQ2_LOAD`、分压电阻精度与 ADC 源阻抗需实测确认。
-- 120Ω CAN 终端固定，仅适合总线端节点；未做 USB 栈。当前归档 checklist 记录3V3细线审计计数147、via-standard warning 6；另有 BOOT1 未确认默认下拉、J1/J2输入源并联、ESP32自身USB可向主板5V反灌等OPEN项。不能声称完整电源完整性或量产签核；详见 [`engineering-audit-2026-12-29.md`](engineering-audit-2026-12-29.md)。
+- 120Ω CAN 终端固定，仅适合总线端节点；未做 USB 栈。最终checklist仍记录3V3细线审计计数147、via-standard warning 6；J1/J2输入源并联、ESP32自身USB可向主板5V反灌等仍OPEN。**BOOT1下拉并非缺失**：Rev D已核实`R_BOOT1=10kΩ`接BOOT1–GND，旧ERC告警为规则误报。不能声称完整电源完整性或量产签核；详见 [`engineering-audit-2026-12-29.md`](engineering-audit-2026-12-29.md)（历史审计正文）及[`rev-d-release-review.md`](rev-d-release-review.md)（当前状态）。
 
 
 ## 2026-12-29 原生网表复核（当前最终状态）
@@ -56,7 +64,7 @@ Rev B 是 Rev A 的布局/布线优化与“外接功能板载化”版本；**R
 - `L1` 仍为 `XRNR8040-33uH/M`（C5339769，33µH，额定约1.8A、饱和约2.05A、DCR约97mΩ）。LM2596S-5.0本身的3A标称能力不代表整板3A输出；必须先建立5V负载预算，特别是ESP32、MQ-2加热器、LCD及J_ACT外设供电。若需更高电流，可评估33µH、4A/6A的XR1050-330M，但其11.5×10.1mm封装不同于当前8×8mm器件，需重新布板，不是drop-in替换。
 - `C_MQ1` 与 `C_MQ2` 均为100nF并联在 `MQ2_ADC`-GND，总标称200nF；分压等效源阻抗约120kΩ，τ≈24ms，5τ≈120ms。
 - `U_SHT.6 nRESET` 显式NC；`U_SHT.7 R` 经0Ω接GND。
-- `U3` 的 `BOOT1` 未见明确外部下拉，现有 checklist 也提示 BOOT1 pull 识别问题；建议增加/确认默认下拉，避免BOOT0被拉高时启动模式不确定。
+- **Rev D更正**：旧审计曾称`BOOT1`未见明确外部下拉，但最终原理图原生网表/PCB PAD_NET显示`R_BOOT1=10kΩ`已接在`BOOT1–GND`，本地`eda_netlist_erc`的`boot`提示为位号/拓扑识别误报。无需也不应重复增加下拉。
 - `U_ESP32` pin16直接接主板5V。通过ESP32-DevKitM-1自身USB口供电时，可能向主板5V轨及LM2596输出反灌；在增加power mux/理想二极管/明确断开跳线前，禁止同时接入模块USB和主板5V。
 - `J_UART1` pin1=5V、pin3=UART1_TX、pin4=UART1_RX；绿板对应pin1=3V3、pin3=TX、pin4=RX。不得用直通排线连接。`J_ACT1..4`是蓝板PWM输出，绿板`J_OUT1..4`也是输出，二者不是可直接互连的输入/输出接口。
 

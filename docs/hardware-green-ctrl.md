@@ -1,4 +1,13 @@
-# 绿板 GREEN-CTRL Rev C（板载四路低边功率输出级）
+# 绿板 GREEN-CTRL Rev D（板载四路低边功率输出级；含 Rev C 历史沿革）
+
+> **Rev D当前口径（2026-12-29）**：原生工程、最终BOM/PNP/Gerber及丝印/标题栏均已更新为Rev D。详见[`rev-d-release-review.md`](rev-d-release-review.md)与[`engineering-audit/rev_d_audit_report.md`](../engineering-audit/rev_d_audit_report.md)。本页下方是Rev C设计沿革；其中旧绑定、SS54 40V续流管、旧导出字节数及“最终状态”字样均为当时版本，以本页末尾Rev D章节和最终导出文件为准。
+
+## Rev D 原生修订摘要（2026-12-29）
+
+- **晶振负载电容绑定修复**：`C_Y1/C_Y2`在原理图与PCB的活动库引用均更新为`CGA0603C0G100F500JT`（10pF/C41361114）。最终焊盘网络证明`U1.5/U1.6`经`Y1`与两颗负载电容接至GND；原生ERC的`crystal`告警为规则误报，保留原始warn而不盲加器件。
+- **续流二极管升级**：`D_F1..D_F4`由无制造商/数据手册元数据的通用SS54/C9900023219（40V）换为`XUMAO(旭茂微) SS56 / C22448061`，目录额定反向60V、平均整流5A、Vf 750mV@5A、非重复浪涌200A，原装SMA约4.2mm长改为4.3mm版本并重新导入和重建铺铜。保留K→`VLOAD`、A→`OUT_DRAINn`。相对SMBJ24A目录钳位38.9V的名义电压差从1.1V变为21.1V，属于**额定电压裕量改善**；SMA热降额、Vf损耗、实际TVS浪涌/线束过冲仍未验证。
+- **版本与原生结果**：活动丝印`STM32F103C8T6 / REV D`、P1/P2标题栏`Rev D`；最终checklist pass，ERC 9/0/4/2、PCB审计1个告警（3V3 8mil×119）、DRC 0；70器件/37网络、817段走线/105有效过孔/2 GND铺铜，几何计数保持。新截图[`green_pcb_revD.png`](screenshots/green_pcb_revD.png)。
+- **仍OPEN**：Tokmas IRLZ44NPBF的5V Rds(on)/Qg/SOA与来源可追溯性、F_VLOAD供应商DC分断/I²t、逐路保护/硬件使能/UVLO/急停、独立固件、栅极驱动布线偏长与振铃/热；蓝绿接口电压/脚位/PWM语义不兼容。此前整体重排失败已回滚，本轮未重复。
 
 ## 定位
 Rev B 在 Rev A 四路 PWM 控制板基础上，按用户确认的“外接功能板载化”新增 **四路板载低边 MOSFET 功率输出级**，同时重排布局布线、补机械安装孔。**Rev C 修正了晶振负载电容与母线电容耐压/选型问题，新增两颗 TC4427COA 双路栅极驱动器（含 2×100nF 去耦）把 3.3V 逻辑 PWM 转换为 5V 栅极驱动，把 VLOAD/OUT_DRAIN 功率干线加粗到 60 mil（局部 30 mil 细颈），并给 VLOAD 输入增加 5A/32V 保险丝 F_VLOAD 与 SMBJ24A TVS D_TVS**；逐路保护、热设计、GND/5V 载流、绿板固件仍有 OPEN 项，见 [`design-review-rev-c.md`](design-review-rev-c.md)。它仍是独立重实现，不是原绿色渲染图的 1:1 复刻。

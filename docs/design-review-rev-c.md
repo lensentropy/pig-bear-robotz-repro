@@ -1,4 +1,6 @@
-# Rev C 三板工程审查与放行状态（2026-12-29）
+# Rev C 三板工程审查与放行状态（2026-12-29，历史快照）
+
+> **历史文件**：本文记录用户上传审计包时对 Rev C 的独立审查，不是当前Rev D状态。Rev D已在原生EDA中修复蓝7/绿2库绑定、升级绿D_F1..4为60V SS56与紫C1/C2为1.87A输入电容、重跑原生ERC/DRC并重导制造文件；当前放行边界见[`rev-d-release-review.md`](rev-d-release-review.md)及[`engineering-audit/rev_d_audit_report.md`](../engineering-audit/rev_d_audit_report.md)。尤其本文及旧checklist推断的“BOOT1无下拉”与最终原生焊盘网络不符（R_BOOT1=10kΩ实际存在）；绿板旧ERC的晶振告警亦为规则误报。其余工程风险（开关无DC额定、功率器件来源、栅极布局、系统接口语义等）仍按Rev D报告保留。
 
 ## 结论
 

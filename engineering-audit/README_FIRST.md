@@ -1,4 +1,6 @@
-# Rev C 静态审计与续作包
+# Rev C 静态审计与续作包（历史输入快照）
+
+> **当前结果请看 [`rev_d_audit_report.md`](rev_d_audit_report.md)**。本目录中本文件、`rev_c_*`、`CHANGELOG_2026-12-29.md`、`DEEPSEEK_HARNESS_BRIEF.md`及原始`pytest.log`/`firmware_host_tests.log`是上传审计基线的历史证据，不必再按其“尚未完成原生修改/DRC”等旧状态执行。Rev D完成记录在 [`../docs/rev-d-release-review.md`](../docs/rev-d-release-review.md)，新一轮本机实际日志为`rev_d_pytest.log`、`rev_d_firmware_host_tests.log`、`rev_d_firmware_build.log`。
 
 本目录记录对本次上传的 `pig-bear-robotz-repro-main.zip` 所做的独立复核。
 
