@@ -20,6 +20,7 @@
 ## 工程数据
 - 原生工程：`hardware/purple-bear-pi/BEAR_PI/BEAR_PI.eprj3`（嘉立创 EDA Pro 4.1.128）。
 - 原理图 `Schematic1` / `P1`；PCB `PCB1.epcb2`。
+- **原理图分区与布局（Rev C 后续整理）**：P1 的 30 个器件按功能分三条水平带重排——顶部输入/保护区（`J_IN`、`J_DC`、`SW_MAIN`、`F1`、`D_REV`、`D_TVS` 自左向右）、中部通道 A（`U1`、`C1/C3`、`L1`、`D1`、`C5/C7`、`LED1/R1`，右侧 `J_A1/J_A2/J_TA`）、下部通道 B（`U2`、`C2/C4`、`L2`、`D2`、`C6/C8`、`LED2/R2`，右侧 `J_B1/J_B2/J_TB`）；每个连接引脚保留 24mil 带网络名的短引线，73 条引线网络与原网表一致（30 器件/11 网络），不把符号堆到标题栏或图框外。`eda_schematic_audit` 结果：**5 pass / 0 fail / 0 warn / 1 skip**（frame、title-block、symbol-overlap、grid 全通过；label-overlap 因无 label anchors 跳过，最终标签外观需在 EDA GUI 目视复核）。
 - 板框：4400×3600 mil（111.8×91.4 mm），圆角 150 mil，2 层；4 个 φ3.2 mm NPTH 安装孔。
 - 器件/网络：**30 / 11**（GND, VIN_RAW, VIN_SW, VIN_FUSED, VIN12, SW_A, 5V_A, LED_A, SW_B, 5V_B, LED_B）；D_TVS 放在约 x=-980,y=1570 mil 的输入保护区留白。
 - 布局优化：电源输入/保护链沿左上方布置（J_IN→SW_MAIN→F1→D_REV→U1/U2），XT30 与端子分列两侧/右缘，两个 DCDC 对称分区；**Rev C 后续换用较大电感后重新放置 L1（约 x=0,y=800 mil）与 L2（约 x=700,y=-700 mil），C1/C2/C5/C6 采用新封装焊盘的原工程位置**；所有器件完全落位、无空贴。
