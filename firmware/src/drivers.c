@@ -620,34 +620,11 @@ void hw_pwm_init(void)
     /* AFIO_MAPR TIM3_REMAP[1:0] = 11: full remap PC6..PC9 */
     AFIO_MAPR = (AFIO_MAPR & ~(3u << 10)) | (3u << 10);
 
-    uint32_t psc = 0u;
-    if (s_tim3_clk_hz >= 24000000u) {
-        /* Nominal 72 MHz: /3 prescaler, 1200 counts -> 20 kHz, 50% = 600. */
-        s_pwm_arr = BOARD_SUSP_PWM_ARR;
-        s_pwm_neutral = BOARD_SUSP_PWM_NEUTRAL;
-        s_pwm_span = BOARD_SUSP_PWM_SPAN;
-        psc = s_tim3_clk_hz / ((s_pwm_arr + 1u) * BOARD_SUSP_PWM_HZ);
-        if (psc > 0u) {
-            psc -= 1u;
-        }
-    } else if (s_tim3_clk_hz == 8000000u) {
-        /* HSE/PLL fallback: 8 MHz / 400 counts = 20 kHz, 50% = 200. */
-        s_pwm_arr = 399u;
-        s_pwm_neutral = 200u;
-        s_pwm_span = 160u;
-        psc = 0u;
-    } else {
-        /* Generic integer clock: choose the largest period <= 1200 that gives
-         * an exact-enough 20 kHz rate without changing the PWM semantics. */
-        uint32_t divisor = s_tim3_clk_hz / BOARD_SUSP_PWM_HZ;
-        if (divisor < 4u) {
-            divisor = 4u;
-        }
-        s_pwm_arr = divisor - 1u;
-        s_pwm_neutral = (divisor / 2u);
-        s_pwm_span = (divisor * 40u) / 100u;
-        psc = 0u;
-    }
+    const board_pwm_config_t pwm = board_pwm_config(s_tim3_clk_hz);
+    s_pwm_arr = pwm.arr;
+    s_pwm_neutral = pwm.neutral;
+    s_pwm_span = pwm.span;
+    const uint32_t psc = pwm.psc;
     TIM3_PSC = psc;
     TIM3_ARR = s_pwm_arr;
     /* PWM mode 1 (OCxM=110) + output compare preload (OCxPE=1) on all 4 channels */

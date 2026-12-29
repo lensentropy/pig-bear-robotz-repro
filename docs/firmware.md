@@ -4,7 +4,7 @@
 > 本轮交付的是可从源码构建、可在宿主上自动测试的固件工程；**真实硬件未上电、未烧录、未实测**。
 > 文中所有数字均来自本机实际运行输出（初版 2026-12-28；Rev C 更新 2026-12-29），复跑命令见第 7、8 节。
 > 实物外设、时钟/PWM 时序、启动、真实 CAN 电机均未验证，见第 9 节清单。
-> **Rev C 修订说明（2026-12-29）**：蓝板物料/MQ-2 分压变更，并修复设计审查发现的固件错误：① `drivers.c` I2C 主机增加单字节接收路径（MPU6050 WHO_AM_I）与失败时的 STOP 清理；② USART2 BRR 改用 APB1/PCLK1；③ HSE/PLL 失败时先设置并保持 PPRE1=/2，按实际 PCLK1=4 MHz 记录；④ IWDG_PR 改为 3（/32），RLR=1249，并等待 PVU/RVU；⑤ CAN 发送由单邮箱改为 3 硬件邮箱 + 16 槽软件 FIFO，主循环服务发送队列，失联/解除武装时撤销未完成邮箱再发四轮停机帧；⑥ `BOARD_MQ2_RL_OHM` 由 10000 改为 **9803.9216 Ω**（10 kΩ‖(300 kΩ+200 kΩ)），测试加入该断言。以上仅由 ARM 目标构建（0 warnings）和宿主测试（24/24、1343/1343）验证，**寄存器级行为未在真实 STM32 上执行**；物理板仍未 bring-up，完整 OPEN 项见 `docs/design-review-rev-c.md`。
+> **Rev C 修订说明（2026-12-29）**：蓝板物料/MQ-2 分压变更，并修复设计审查发现的固件错误：① `drivers.c` I2C 主机增加单字节接收路径（MPU6050 WHO_AM_I）与失败时的 STOP 清理；② USART2 BRR 改用 APB1/PCLK1；③ HSE/PLL 失败时先设置并保持 PPRE1=/2，按实际 PCLK1=4 MHz 记录；④ IWDG_PR 改为 3（/32），RLR=1249，并等待 PVU/RVU；⑤ CAN 发送由单邮箱改为 3 硬件邮箱 + 16 槽软件 FIFO，主循环服务发送队列，失联/解除武装时撤销未完成邮箱再发四轮停机帧；⑥ `BOARD_MQ2_RL_OHM` 由 10000 改为 **9803.9216 Ω**（10 kΩ‖(300 kΩ+200 kΩ)），测试加入该断言；⑦ PWM 时钟参数计算抽为 `board_pwm_config()` 纯函数，宿主测试覆盖 72MHz、8MHz HSI 降级与 16MHz 通用时钟。以上仅由 ARM 目标构建（0 warnings）和宿主测试（25/25、1351/1351）验证，**寄存器级行为未在真实 STM32 上执行**；物理板仍未 bring-up，完整 OPEN 项见 `docs/design-review-rev-c.md`。
 
 ## 1. 范围与产物
 
@@ -228,21 +228,21 @@ C:\ProgramData\anaconda3\python.exe firmware\build.py
 | 节 | VMA | 大小 (B) |
 |---|---|---:|
 | `.isr_vector` | 0x08000000 | 304 |
-| `.text` | 0x08000154 | 13268 |
+| `.text` | 0x08000154 | 13408 |
 | `.ARM.exidx` | 0x08003528 | 64 |
 | `.data` | 0x20000000 | 16 |
 | `.bss` | 0x20000010 | 1812 |
 
-- **FLASH 镜像（`.bin`）：13688 / 524288 字节（2.61%）**
+- **FLASH 镜像（`.bin`）：13828 / 524288 字节（2.64%）**
 - **RAM 静态：16 (.data) + 1812 (.bss) = 1832 / 65536 字节（2.80%，size.txt 报 RAM .bss 1816 含 4B heap 对齐）**，链接脚本额外断言保留 ≥4 KiB 栈。
 - 产物：`firmware/build/pigbear_firmware.elf`、`.bin`、`.hex`、`.map`、`size.txt`；中间对象 `firmware/build/obj/*.o`（`_compiler_rt_trigger.*` 为探测 zig 运行时库的临时文件）。
 - SHA-256（2026-12-29 10:52:32 本次构建）：
-  - `pigbear_firmware.elf`：`b7886ae08b96053e36380847744a915d75887ed6bc04b5bf66822e68a8a110db`
-  - `pigbear_firmware.bin`：`5668e00f10888dc098769394e8d6f33ab670b56269c19515b49244a8a088e1ea`
-  - `pigbear_firmware.hex`：`ca37050da234bb6761b6539ecfcdb8e28b6c206921146966e81cd46b2a1a9c11`
-  - `pigbear_firmware.map`：`f92f6a65d45772e9cce36638527000831190c8af6fec4ce325569c0669a6facc`
+  - `pigbear_firmware.elf`：`048ca5a106c542a12933fef8da1e60e42b2f58dcad23b400c1362253175f9a74`
+  - `pigbear_firmware.bin`：`3525a68e351a7817ba2275a44a04daa9486a3ecba3d3002189e16b0863036bd9`
+  - `pigbear_firmware.hex`：`f9dcd29c5f53da06502fd533e823a8bd952510db6a78625c47d937b2be683adc`
+  - `pigbear_firmware.map`：`59a63cf3dfc47db39db4281ea514bed4612d885af23ee54f2d2f71c81bc11222`
 
-> 说明：Rev C 驱动/队列/MQ-2/PWM 降级修订后重新构建；`.text` 13268 B、FLASH 13688 B、静态 RAM 1832 B；旧构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
+> 说明：Rev C 驱动/队列/MQ-2/PWM 纯函数抽取后重新构建（2026-12-29 11:23:13）；`.text` 13408 B、FLASH 13828 B、静态 RAM 1832 B；旧构建哈希不再适用。目标构建仅证明可编译链接，**不能代替实板验证**。
 
 ## 8. 宿主原生测试
 
@@ -257,7 +257,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 ```
 [host-test] built build/host/test_firmware.exe (355328 bytes)
-Summary: 24/24 test cases passed, 1343/1343 checks passed, 0 checks failed
+Summary: 25/25 test cases passed, 1351/1351 checks passed, 0 checks failed
 [host-test] test binary exit code: 0
   [tilt] tripped at t=700 ms, pitch=30.07 deg, tilted_event=yes value=3007
   [filter] pitch after 1.0 s flat decay = 1.367 deg (from +10)
@@ -280,7 +280,7 @@ Summary: 24/24 test cases passed, 1343/1343 checks passed, 0 checks failed
 [host-test] RESULT: ALL PASS
 ```
 
-24 个测试用例覆盖：
+25 个测试用例覆盖：
 
 1. `test_crc_vectors` — `"123456789"=0x29B1`、空串 `0xFFFF`、`00→0xE1F0`。
 2. `test_encode_golden_hello_heartbeat` — HELLO/HEARTBEAT 黄金帧、字段、小端。
@@ -313,7 +313,7 @@ Summary: 24/24 test cases passed, 1343/1343 checks passed, 0 checks failed
 
 - [x] PigBear Link Protocol v1 编解码、CRC、流式解析（分片/粘包/垃圾/错误重同步），与独立 Python 参考和 host `protocol/test_vectors.json` 逐字节一致。
 - [x] 目标交叉编译与链接：`thumb-freestanding-eabi` / `cortex_m3`，ELF/BIN/HEX/MAP 产物，向量表/入口/MSP 与 map 一致，0 告警。
-- [x] 宿主测试 24/24 用例、1343/1343 断言通过（含 Rev C 分压常数 6.0 / 2.5 的期望回算）。
+- [x] 宿主测试 25/25 用例、1351/1351 断言通过（含 Rev C 分压常数 6.0 / 2.5 的期望回算，以及 72MHz/8MHz HSI 降级/16MHz 通用时钟的 PWM 参数与 20kHz 边界检查）。
 - [x] 安全状态机：ESTOP 优先/锁存/清除、未 ARM 限制、500 ms 断链停机与 clear_faults+arm 重使能、超温/气体/倾角/IMU 故障、看门狗停喂触发与恢复、悬挂反馈无效降级、参数限幅。
 - [x] 差速运动学、互补滤波方向与衰减、单级位置 PID 限幅/抗饱和/闭环收敛、遥测缩放、传感器纯换算、CAN 帧构造、引脚表。
 

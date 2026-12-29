@@ -41,3 +41,33 @@ const board_pin_entry_t g_board_pinout[] = {
 };
 
 const uint32_t g_board_pinout_count = (uint32_t)(sizeof(g_board_pinout) / sizeof(g_board_pinout[0]));
+
+board_pwm_config_t board_pwm_config(uint32_t tim3_clk_hz)
+{
+    board_pwm_config_t cfg;
+    if (tim3_clk_hz >= 24000000u) {
+        /* Nominal 72 MHz: /3 prescaler, 1200 counts -> 20 kHz, 50 % = 600. */
+        cfg.arr = BOARD_SUSP_PWM_ARR;
+        cfg.neutral = BOARD_SUSP_PWM_NEUTRAL;
+        cfg.span = BOARD_SUSP_PWM_SPAN;
+        uint32_t psc = tim3_clk_hz / ((cfg.arr + 1u) * BOARD_SUSP_PWM_HZ);
+        cfg.psc = (psc > 0u) ? (psc - 1u) : 0u;
+    } else if (tim3_clk_hz == 8000000u) {
+        /* HSE/PLL fallback: 8 MHz / 400 counts = 20 kHz, 50 % = 200. */
+        cfg.arr = 399u;
+        cfg.neutral = 200u;
+        cfg.span = 160u;
+        cfg.psc = 0u;
+    } else {
+        /* Generic integer clock: keep 20 kHz semantics with 10 %..90 % span. */
+        uint32_t divisor = tim3_clk_hz / BOARD_SUSP_PWM_HZ;
+        if (divisor < 4u) {
+            divisor = 4u;
+        }
+        cfg.arr = divisor - 1u;
+        cfg.neutral = divisor / 2u;
+        cfg.span = (divisor * 40u) / 100u;
+        cfg.psc = 0u;
+    }
+    return cfg;
+}

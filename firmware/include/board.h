@@ -110,4 +110,16 @@ typedef struct {
 extern const board_pin_entry_t g_board_pinout[];
 extern const uint32_t g_board_pinout_count;
 
+/* Pure TIM3 PWM timing parameters derived from the actual TIM3 kernel clock.
+ * Host-testable so the nominal 72 MHz and HSE-fallback 8 MHz mappings cannot
+ * silently drift apart from hw_pwm_init(). */
+typedef struct {
+    uint32_t arr;      /* TIM3 auto-reload value (period counts - 1) */
+    uint32_t neutral;  /* compare value at 50 % / zero suspension command */
+    uint32_t span;     /* compare delta for +/-1000 permille (10 %..90 %) */
+    uint32_t psc;      /* TIM3 prescaler register value */
+} board_pwm_config_t;
+
+board_pwm_config_t board_pwm_config(uint32_t tim3_clk_hz);
+
 #endif /* PIGBEAR_BOARD_H */

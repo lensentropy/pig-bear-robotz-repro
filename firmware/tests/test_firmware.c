@@ -1658,6 +1658,26 @@ static int emit_reference_frames(const char *path)
     return 0;
 }
 
+static void test_pwm_clock_config_table(void)
+{
+    const board_pwm_config_t nom = board_pwm_config(72000000u);
+    CHECK(nom.arr == 1199u && nom.neutral == 600u && nom.span == 480u && nom.psc == 2u,
+          "72MHz PWM config arr=%u neutral=%u span=%u psc=%u", nom.arr, nom.neutral, nom.span, nom.psc);
+    CHECK(72000000u / (nom.psc + 1u) / (nom.arr + 1u) == BOARD_SUSP_PWM_HZ, "72MHz TIM3 = 20kHz");
+    CHECK(nom.neutral - nom.span == 120u && nom.neutral + nom.span == 1080u, "72MHz 10..90%% compare bounds");
+
+    const board_pwm_config_t hsi = board_pwm_config(8000000u);
+    CHECK(hsi.arr == 399u && hsi.neutral == 200u && hsi.span == 160u && hsi.psc == 0u,
+          "8MHz fallback PWM config arr=%u neutral=%u span=%u psc=%u", hsi.arr, hsi.neutral, hsi.span, hsi.psc);
+    CHECK(8000000u / (hsi.psc + 1u) / (hsi.arr + 1u) == BOARD_SUSP_PWM_HZ, "8MHz fallback TIM3 = 20kHz");
+    CHECK(hsi.neutral - hsi.span == 40u && hsi.neutral + hsi.span == 360u, "8MHz fallback 10..90%% compare bounds");
+
+    const board_pwm_config_t gen = board_pwm_config(16000000u);
+    CHECK(gen.arr == 799u && gen.neutral == 400u && gen.span == 320u && gen.psc == 0u,
+          "16MHz generic PWM config arr=%u neutral=%u span=%u psc=%u", gen.arr, gen.neutral, gen.span, gen.psc);
+    CHECK(16000000u / (gen.arr + 1u) == BOARD_SUSP_PWM_HZ, "16MHz generic TIM3 = 20kHz");
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0); /* keep partial output if a later check crashes */
@@ -1690,6 +1710,7 @@ int main(int argc, char **argv)
     RUN_CASE(test_math_utils);
     RUN_CASE(test_motor_can_frames);
     RUN_CASE(test_board_pinout_table);
+    RUN_CASE(test_pwm_clock_config_table);
 
     printf("\nSummary: %d/%d test cases passed, %d/%d checks passed, %d checks failed\n",
            g_cases - g_cases_failed, g_cases, g_checks - g_checks_failed, g_checks, g_checks_failed);

@@ -48,7 +48,7 @@ Rev C 后实际结果（2026-12-29）：
 
 - 工具链：pip `ziglang 0.17.1`（`zig cc` / `clang version 22.1.8`），目标 `thumb-freestanding-eabi -mcpu=cortex-m3 -Os -nostdlib`。
 - 10 个目标 C 源文件（含启动文件）编译、链接；**compiler warnings = 0**；入口 `Reset_Handler = 0x08000159`（ELF machine 40 = ARM）。
-- 体积（[`firmware/build/size.txt`](../firmware/build/size.txt)，2026-12-29 10:52:32）：`.isr_vector` 304 B、`.text` 13268 B、`.ARM.exidx` 64 B → FLASH 镜像 **13688 / 524288 B（2.61%）**；`.data` 16 B、`.bss` 1812 B（size.txt 报 RAM .bss 1816 含 4B heap 对齐）→ 静态 RAM **1832 / 65536 B（2.80%）**，另保留 4 KiB 栈。较 Rev B（FLASH 12796 B、静态 RAM 1616 B）增加来自 I2C 单字节读/失败清理、CAN 软件发送队列、PWM 运行时参数与更大固件逻辑。
+- 体积（[`firmware/build/size.txt`](../firmware/build/size.txt)，2026-12-29 11:23:13）：`.isr_vector` 304 B、`.text` 13408 B、`.ARM.exidx` 64 B → FLASH 镜像 **13828 / 524288 B（2.64%）**；`.data` 16 B、`.bss` 1812 B（size.txt 报 RAM .bss 1816 含 4B heap 对齐）→ 静态 RAM **1832 / 65536 B（2.80%）**，另保留 4 KiB 栈。较 Rev B（FLASH 12796 B、静态 RAM 1616 B）增加来自 I2C 单字节读/失败清理、CAN 软件发送队列、PWM 运行时参数与更大固件逻辑；本轮另外把 PWM 时钟计算抽成 `board_pwm_config()` 纯函数便于宿主回归（+140 B FLASH）。
 - **这是 ARM 目标 ELF/BIN/HEX 构建结果，不是实板亮机、时序或外设验证。**
 
 ## 3. 固件宿主 C 测试与跨语言协议对拍
@@ -57,7 +57,7 @@ Rev C 后实际结果（2026-12-29）：
 C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 ```
 
-- Rev C 后复跑：**24/24 test cases passed，1343/1343 checks passed，0 failed**，退出码 0（比 Rev B 多 1 条断言：核对 `BOARD_MQ2_RL_OHM` 为 9803.92Ω 的有效负载值）。
+- Rev C 后复跑：**25/25 test cases passed，1351/1351 checks passed，0 failed**，退出码 0；新增 `test_pwm_clock_config_table` 核对 72MHz（arr1199/neutral600/span480/psc2）、8MHz HSI 降级（arr399/neutral200/span160/psc0）与 16MHz 通用时钟（arr799/neutral400/span320）均为 20kHz 且保持 10%–90% 比较边界；`BOARD_MQ2_RL_OHM` 有效负载断言仍保留。
 - 覆盖：CRC 向量、HELLO/HEARTBEAT/TELEMETRY/COMMAND/ACK/EVENT 帧、坏帧、任意字节分片、粘包、垃圾前导重同步、启动默认态、未 ARM 限制、速度/角速度/高度限幅、ESTOP 优先、500 ms 链路超时与恢复、环境/倾角故障、看门狗、悬挂反馈无效保护、互补滤波、四路 PID 饱和/抗饱和/闭环收敛、遥测换算、传感器换算、CAN 电机帧构造、板级引脚表、MQ-2 实际分压负载换算。
 - C 编码器与 `firmware/tests/reference_protocol.py`、`protocol/test_vectors.json` 的 6 类规范帧逐字节一致；4 条 CRC 向量与 canonical HELLO 对拍通过。
 - **重要限制**：宿主测试虽然编译 `drivers.c`，但不会执行 `REG32` 寄存器读写，也不调用 I2C/UART/CAN/USART2/ADC/PWM 的真实外设代码；寄存器级修复只由目标编译和代码审查背书，未硬件验证。
@@ -122,7 +122,7 @@ C:\ProgramData\anaconda3\python.exe firmware\tests\run_tests.py
 
 - Rev C 已修正的 12 类问题（详见设计审查 §1 及补充修订）：R_TERM 12Ω→120Ω；MQ-2 分压与固件有效负载匹配；蓝/绿晶振负载 20pF→10pF 匹配 8pF CL；SHT R 脚改 0Ω 接地；蓝/绿输入/母线电容升级 35V 聚合物同封装；固件 I2C 单字节读+失败 STOP；USART2 用 PCLK1；HSE/PLL 回退分频并重配 HSI 降级 PWM 20kHz；IWDG /32；CAN 软件发送队列+失联/停机撤销旧帧；绿板新增 TC4427COA 5V 栅极驱动及去耦；紫板换用 5.5A/5.7A 电感及低 ESR 输入/输出电容并全板重布；
 - 蓝板 82 位号、绿板 64 位号、紫板 29 位号全部落位并进入当前 BOM/PNP；三板最终 DRC 0、交付清单 pass；
-- 目标固件 0 warnings，宿主测试 24/24、1343/1343；Python 84 passed；三套原生工程、BOM/PNP/Gerber、验证/审查文档与截图。
+- 目标固件 0 warnings，宿主测试 25/25、1351/1351；Python 84 passed；三套原生工程、BOM/PNP/Gerber、验证/审查文档与截图。
 
 ### 部分完成 / 必须披露
 
