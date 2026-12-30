@@ -1,3 +1,6 @@
 cadquery==2.7.0
 opencv-contrib-python-headless==5.1.0.95
 numpy>=2,<3
+mitsuba==3.10.0
+ezdxf==1.4.5
+pymupdf==2.3

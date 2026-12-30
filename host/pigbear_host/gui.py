@@ -65,67 +65,65 @@ if sys.platform == "win32" and "QT_QPA_FONTDIR" not in os.environ:
         os.environ["QT_QPA_FONTDIR"] = str(_win_fonts)
 
 QSS = """
-QMainWindow, QWidget#root { background: #080f1c; }
-QWidget { color: #dbe6f3; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 12px; }
-QLabel#appTitle { font-size: 21px; font-weight: 700; color: #f1f6fd; letter-spacing: 0.5px; }
-QLabel#appSubtitle { font-size: 11px; color: #7f97b3; }
-QLabel#sectionTitle { font-size: 12px; font-weight: 600; color: #c9d9ec; }
-QLabel#hint { color: #7088a4; font-size: 11px; }
-QLabel#fieldLabel { color: #8fa7c1; font-size: 11px; }
-QLabel#connPill { border-radius: 13px; padding: 5px 14px; font-weight: 700; font-size: 12px;
-                  background: #2a1a1f; color: #fca5a5; border: 1px solid #5b2a33; }
-QLabel#connPill[state="connected"] { background: #0f2f2a; color: #6ee7b7; border: 1px solid #1f6f5c; }
-QLabel#connPill[state="stale"] { background: #3a2c12; color: #fcd34d; border: 1px solid #7c5a18; }
-QFrame#card { background: #0f1a2c; border: 1px solid #1d2c43; border-radius: 11px; }
-QFrame#headerBar { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #0e1c33, stop:0.55 #10233f, stop:1 #0d1a2e);
-                   border: 1px solid #1d3352; border-radius: 13px; }
-QGroupBox { background: #0f1a2c; border: 1px solid #1d2c43; border-radius: 11px; margin-top: 9px;
-            padding: 13px 10px 9px 10px; font-weight: 600; color: #9fb6d0; }
-QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 12px; padding: 0 5px;
-                   color: #9fb6d0; font-size: 11px; letter-spacing: 0.3px; }
-QFrame#tile { background: #0b1526; border: 1px solid #1a2a41; border-radius: 8px; }
-QLabel#tileKey { color: #7890ab; font-size: 10px; }
-QLabel#tileValue { color: #eaf2fc; font-size: 13px; font-weight: 700; }
-QFrame#tile[alert="warning"] QLabel#tileValue { color: #fbbf24; }
-QFrame#tile[alert="error"] QLabel#tileValue { color: #f87171; }
-QLineEdit, QDoubleSpinBox, QComboBox { background: #0a1424; border: 1px solid #22344f; border-radius: 6px;
-            padding: 3px 6px; color: #e6effa; selection-background-color: #0e7490; min-height: 21px; }
-QLineEdit:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid #22d3ee; }
-QLineEdit:disabled, QDoubleSpinBox:disabled, QComboBox:disabled { color: #5d738d; background: #0c1524; }
-QComboBox QAbstractItemView { background: #0f1c30; color: #e6effa; border: 1px solid #28405f;
-            selection-background-color: #164e63; outline: 0; }
+QMainWindow, QWidget#root { background: #111518; }
+QWidget { color: #d8dee4; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 12px; }
+QLabel#appTitle { font-size: 16px; font-weight: 600; color: #edf1f4; letter-spacing: 0.4px; }
+QLabel#appSubtitle { font-size: 11px; color: #7c8996; }
+QLabel#sectionTitle { font-size: 12px; font-weight: 600; color: #c9d2da; }
+QLabel#hint { color: #7c8996; font-size: 11px; }
+QLabel#fieldLabel { color: #8d9aa7; font-size: 11px; }
+QLabel#connPill { border-radius: 2px; padding: 3px 10px; font-weight: 600; font-size: 11px;
+                  background: #2a1e20; color: #e58b86; border: 1px solid #583235; }
+QLabel#connPill[state="connected"] { background: #152922; color: #72b99a; border: 1px solid #2d5847; }
+QLabel#connPill[state="stale"] { background: #2d2516; color: #d4a24a; border: 1px solid #57461f; }
+QFrame#card { background: #181d22; border: 1px solid #2a3239; border-radius: 3px; }
+QFrame#headerBar { background: #181d22; border: 1px solid #2a3239; border-radius: 3px; }
+QGroupBox { background: #181d22; border: 1px solid #2a3239; border-radius: 3px; margin-top: 8px;
+            padding: 11px 9px 8px 9px; font-weight: 600; color: #aab5c0; }
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px;
+                   color: #9da9b5; font-size: 11px; font-weight: 600; }
+QFrame#tile { background: #1c2228; border: 1px solid #272f37; border-radius: 2px; }
+QLabel#tileKey { color: #7d8a97; font-size: 11px; }
+QLabel#tileValue { color: #e7ecf0; font-size: 14px; font-weight: 600; }
+QFrame#tile[alert="warning"] QLabel#tileValue { color: #d4a24a; }
+QFrame#tile[alert="error"] QLabel#tileValue { color: #d36a63; }
+QLineEdit, QDoubleSpinBox, QComboBox { background: #12171c; border: 1px solid #303a43; border-radius: 2px;
+            padding: 3px 6px; color: #e2e7ec; selection-background-color: #245a68; min-height: 20px; }
+QLineEdit:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid #3f8fa3; }
+QLineEdit:disabled, QDoubleSpinBox:disabled, QComboBox:disabled { color: #68737d; background: #151a1f; border-color: #262d34; }
+QComboBox QAbstractItemView { background: #1b2127; color: #e2e7ec; border: 1px solid #3a4650;
+            selection-background-color: #245a68; outline: 0; }
 QComboBox::drop-down { border: none; width: 18px; }
-QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 14px; background: #16263d; border-left: 1px solid #22344f; }
-QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: #1e3a5a; }
-QPushButton { background: #172841; border: 1px solid #2a4262; border-radius: 7px; padding: 5px 11px;
-              color: #e2edf9; font-weight: 600; min-height: 22px; }
-QPushButton:hover { background: #1f3552; border-color: #3b5f86; }
-QPushButton:pressed { background: #102036; }
-QPushButton:disabled { color: #58708a; background: #111c2d; border-color: #1a2a40; }
-QPushButton#primaryButton { background: #0e7490; border: 1px solid #22d3ee; color: #ecfeff; }
-QPushButton#primaryButton:hover { background: #0891b2; }
-QPushButton#armButton { background: #12332c; border: 1px solid #1f6f5c; color: #6ee7b7; min-width: 88px; }
-QPushButton#armButton:hover { background: #17473d; }
-QPushButton#armButton[active="true"] { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #10b981, stop:1 #047857);
-                                       border: 1px solid #6ee7b7; color: #041b14; }
-QPushButton#estopButton { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ef4444, stop:1 #991b1b);
-              border: 1px solid #fca5a5; color: #ffffff; font-weight: 800; font-size: 13px; padding: 5px 10px; min-width: 82px; }
-QPushButton#estopButton:hover { background: #dc2626; }
-QPushButton#estopButton:pressed { background: #7f1d1d; }
-QPushButton#smallButton { padding: 3px 8px; font-size: 11px; min-height: 18px; }
-QPushButton#exportButton { background: #16263e; border: 1px solid #2f4a6c; padding: 5px 12px; }
-QPushButton#exportButton:hover { background: #1e3554; border-color: #4b7aa6; }
-QListWidget { background: #0a1424; border: 1px solid #1a2a41; border-radius: 8px; padding: 3px; outline: 0; font-size: 11px; }
-QListWidget::item { padding: 4px 6px; border-bottom: 1px solid #132238; border-radius: 4px; }
-QListWidget::item:selected { background: #16324c; color: #f1f6fd; }
-QTableWidget { background: #0a1424; alternate-background-color: #0d192c; border: 1px solid #1a2a41;
-               border-radius: 8px; gridline-color: #18273d; font-size: 11px; selection-background-color: #164e63; outline: 0; }
-QHeaderView::section { background: #0f1c30; color: #8da5c0; border: none; border-bottom: 1px solid #22344f;
-                       padding: 4px 4px; font-size: 10px; font-weight: 600; }
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 14px; background: #1e252c; border-left: 1px solid #303a43; }
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: #2a343d; }
+QPushButton { background: #20272e; border: 1px solid #36414b; border-radius: 2px; padding: 4px 10px;
+              color: #dde3e8; font-weight: 500; min-height: 20px; }
+QPushButton:hover { background: #273039; border-color: #46535f; }
+QPushButton:pressed { background: #161b20; }
+QPushButton:disabled { color: #68737d; background: #171c21; border-color: #252c33; }
+QPushButton#primaryButton { background: #1f5f70; border: 1px solid #318196; color: #eaf5f7; }
+QPushButton#primaryButton:hover { background: #266f83; }
+QPushButton#armButton { background: #1b2f28; border: 1px solid #335c4d; color: #82c9a6; min-width: 88px; }
+QPushButton#armButton:hover { background: #213a31; }
+QPushButton#armButton[active="true"] { background: #2f7d5b; border: 1px solid #4aa67a; color: #f2f8f5; }
+QPushButton#estopButton { background: #a33a35; border: 1px solid #c35a54; color: #ffffff;
+              font-weight: 600; font-size: 12px; padding: 4px 10px; min-width: 84px; }
+QPushButton#estopButton:hover { background: #b8433d; }
+QPushButton#estopButton:pressed { background: #832d29; }
+QPushButton#smallButton { padding: 2px 8px; font-size: 11px; min-height: 17px; }
+QPushButton#exportButton { background: #20272e; border: 1px solid #36414b; padding: 4px 11px; }
+QPushButton#exportButton:hover { background: #273039; border-color: #46535f; }
+QListWidget { background: #12171c; border: 1px solid #262e35; border-radius: 2px; padding: 2px; outline: 0; font-size: 11px; }
+QListWidget::item { padding: 4px 6px; border-bottom: 1px solid #1e252b; }
+QListWidget::item:selected { background: #1f3a43; color: #edf2f5; }
+QTableWidget { background: #12171c; alternate-background-color: #161b20; border: 1px solid #262e35;
+               border-radius: 2px; gridline-color: #20272e; font-size: 11px; selection-background-color: #245a68; outline: 0; }
+QHeaderView::section { background: #1b2127; color: #8d9aa7; border: none; border-bottom: 1px solid #2c353d;
+                       padding: 4px; font-size: 10px; font-weight: 600; }
 QTableWidget::item { padding: 2px 4px; }
-QStatusBar { background: #080f1c; color: #7d95b1; font-size: 11px; border-top: 1px solid #16243a; }
+QStatusBar { background: #111518; color: #788591; font-size: 11px; border-top: 1px solid #232a31; }
 QStatusBar::item { border: none; }
-QToolTip { background: #0f1c30; color: #dbe6f3; border: 1px solid #2a4262; padding: 4px; }
+QToolTip { background: #1b2127; color: #d8dee4; border: 1px solid #3a4650; padding: 3px; }
 """
 
 
@@ -140,7 +138,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, client: Optional[RobotClient] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("PIG-BEAR 监控上位机 · 四轮差速 + 四路主动悬挂")
+        self.setWindowTitle("PIG-BEAR   巡检控制台 · 四轮差速 + 四路主动悬挂")
         self.resize(1520, 940)
         self.setMinimumSize(1240, 800)
         app = QApplication.instance()
@@ -148,12 +146,12 @@ class MainWindow(QMainWindow):
             app.setStyle("Fusion")
             app.setFont(QFont("Microsoft YaHei UI", 9))
             palette = app.palette()
-            palette.setColor(QPalette.Window, QColor("#080f1c"))
-            palette.setColor(QPalette.Base, QColor("#0a1424"))
-            palette.setColor(QPalette.Text, QColor("#dbe6f3"))
-            palette.setColor(QPalette.Button, QColor("#172841"))
-            palette.setColor(QPalette.ButtonText, QColor("#e2edf9"))
-            palette.setColor(QPalette.Highlight, QColor("#0e7490"))
+            palette.setColor(QPalette.Window, QColor("#111518"))
+            palette.setColor(QPalette.Base, QColor("#12171c"))
+            palette.setColor(QPalette.Text, QColor("#d8dee4"))
+            palette.setColor(QPalette.Button, QColor("#20272e"))
+            palette.setColor(QPalette.ButtonText, QColor("#dde3e8"))
+            palette.setColor(QPalette.Highlight, QColor("#245a68"))
             app.setPalette(palette)
 
         self.last_export_path: Optional[str] = None
@@ -187,20 +185,20 @@ class MainWindow(QMainWindow):
         root.setObjectName("root")
         self.setCentralWidget(root)
         outer = QVBoxLayout(root)
-        outer.setContentsMargins(12, 10, 12, 6)
-        outer.setSpacing(8)
+        outer.setContentsMargins(10, 8, 10, 5)
+        outer.setSpacing(6)
 
         # ---- header ----------------------------------------------------
         header = QFrame()
         header.setObjectName("headerBar")
         hl = QHBoxLayout(header)
-        hl.setContentsMargins(18, 10, 18, 10)
-        hl.setSpacing(12)
+        hl.setContentsMargins(14, 7, 14, 7)
+        hl.setSpacing(10)
         titles = QVBoxLayout()
         titles.setSpacing(0)
-        self.lbl_title = QLabel("PIG-BEAR 监控上位机")
+        self.lbl_title = QLabel("PIG-BEAR   巡检控制台")
         self.lbl_title.setObjectName("appTitle")
-        self.lbl_subtitle = QLabel("四轮差速 × 四路主动悬挂 · PigBear Link Protocol v1 · 仿真 / 实机通用监控与导航闭环")
+        self.lbl_subtitle = QLabel("四轮差速   /   主动悬挂")
         self.lbl_subtitle.setObjectName("appSubtitle")
         titles.addWidget(self.lbl_title)
         titles.addWidget(self.lbl_subtitle)
@@ -228,17 +226,17 @@ class MainWindow(QMainWindow):
         conn_card = QFrame()
         conn_card.setObjectName("card")
         cl = QHBoxLayout(conn_card)
-        cl.setContentsMargins(12, 7, 12, 7)
-        cl.setSpacing(7)
+        cl.setContentsMargins(10, 5, 10, 5)
+        cl.setSpacing(6)
         tcp_label = QLabel("TCP")
         tcp_label.setObjectName("sectionTitle")
         cl.addWidget(tcp_label)
         self.host_edit = QLineEdit("127.0.0.1")
         self.host_edit.setPlaceholderText("主机")
-        self.host_edit.setFixedWidth(112)
+        self.host_edit.setFixedWidth(110)
         self.port_edit = QLineEdit("8765")
         self.port_edit.setPlaceholderText("端口")
-        self.port_edit.setFixedWidth(58)
+        self.port_edit.setFixedWidth(56)
         cl.addWidget(self.host_edit)
         cl.addWidget(QLabel(":"))
         cl.addWidget(self.port_edit)
@@ -252,7 +250,7 @@ class MainWindow(QMainWindow):
 
         sep1 = QFrame()
         sep1.setFrameShape(QFrame.VLine)
-        sep1.setStyleSheet("color: #22344f;")
+        sep1.setStyleSheet("color: #2a3239;")
         cl.addWidget(sep1)
 
         serial_label = QLabel("串口")
@@ -280,31 +278,32 @@ class MainWindow(QMainWindow):
 
         # ---- body: 3 columns ------------------------------------------
         body = QHBoxLayout()
-        body.setSpacing(10)
+        body.setSpacing(8)
         outer.addLayout(body, 1)
 
         # ================= LEFT: map + history chart ====================
         left_col = QVBoxLayout()
-        left_col.setSpacing(9)
+        left_col.setSpacing(7)
         body.addLayout(left_col, 1)
 
         map_card = QFrame()
         map_card.setObjectName("card")
         ml = QVBoxLayout(map_card)
-        ml.setContentsMargins(11, 8, 11, 9)
-        ml.setSpacing(5)
+        ml.setContentsMargins(9, 6, 9, 8)
+        ml.setSpacing(4)
         mh = QHBoxLayout()
         mh.setSpacing(8)
-        mtitle = QLabel("地图 · 位姿 · 路径规划")
+        mtitle = QLabel("路径规划")
         mtitle.setObjectName("sectionTitle")
         mh.addWidget(mtitle)
-        mhint = QLabel("左键点击设置 A* 目标 · 位姿由轮速 / 偏航角速度航位推算")
+        mhint = QLabel("左键设置 A* 目标 · 轮速 / 偏航角速度航位推算")
         mhint.setObjectName("hint")
         mh.addWidget(mhint)
         mh.addStretch(1)
         self.btn_clear_goal = QPushButton("清除目标")
         self.btn_clear_goal.setObjectName("smallButton")
         mh.addWidget(self.btn_clear_goal)
+        mh.setContentsMargins(0, 0, 0, 1)
         ml.addLayout(mh)
         self.map_view = MapView(self.client.navigation.grid_map)
         ml.addWidget(self.map_view, 1)
@@ -313,8 +312,8 @@ class MainWindow(QMainWindow):
         history_card = QFrame()
         history_card.setObjectName("card")
         hcl = QVBoxLayout(history_card)
-        hcl.setContentsMargins(11, 8, 11, 9)
-        hcl.setSpacing(5)
+        hcl.setContentsMargins(9, 6, 9, 8)
+        hcl.setSpacing(4)
         hh = QHBoxLayout()
         hh.setSpacing(8)
         htitle = QLabel("历史曲线")
@@ -330,6 +329,7 @@ class MainWindow(QMainWindow):
         self.combo_history.addItem("最大倾角 (°)", "tilt")
         self.combo_history.setFixedWidth(150)
         hh.addWidget(self.combo_history)
+        hh.setContentsMargins(0, 0, 0, 1)
         hcl.addLayout(hh)
         self.history_plot = HistoryPlot()
         hcl.addWidget(self.history_plot, 1)
@@ -338,17 +338,17 @@ class MainWindow(QMainWindow):
 
         # ================= MIDDLE: controls + telemetry + attitude ======
         mid_wrap = QWidget()
-        mid_wrap.setFixedWidth(438)
+        mid_wrap.setFixedWidth(430)
         mid_col = QVBoxLayout(mid_wrap)
         mid_col.setContentsMargins(0, 0, 0, 0)
-        mid_col.setSpacing(8)
+        mid_col.setSpacing(7)
         body.addWidget(mid_wrap, 0)
 
         # -- control group --
-        ctrl = QGroupBox("安全控制与运动指令")
+        ctrl = QGroupBox("运动控制")
         cg = QVBoxLayout(ctrl)
-        cg.setContentsMargins(10, 10, 10, 8)
-        cg.setSpacing(7)
+        cg.setContentsMargins(9, 9, 9, 7)
+        cg.setSpacing(6)
 
         row1 = QHBoxLayout()
         row1.setSpacing(6)
@@ -464,11 +464,11 @@ class MainWindow(QMainWindow):
         mid_col.addWidget(ctrl)
 
         # -- telemetry tiles --
-        tele = QGroupBox("遥测面板")
+        tele = QGroupBox("实时数据")
         tg = QGridLayout(tele)
-        tg.setContentsMargins(9, 10, 9, 8)
-        tg.setHorizontalSpacing(6)
-        tg.setVerticalSpacing(6)
+        tg.setContentsMargins(8, 9, 8, 7)
+        tg.setHorizontalSpacing(4)
+        tg.setVerticalSpacing(4)
         self.tiles = {}
         tile_defs = [
             ("temp", "温度", 0, 0, 1, 1),
@@ -494,7 +494,7 @@ class MainWindow(QMainWindow):
         # -- attitude / suspension view --
         att = QGroupBox("车身姿态与主动悬挂")
         al = QVBoxLayout(att)
-        al.setContentsMargins(8, 10, 8, 6)
+        al.setContentsMargins(7, 9, 7, 6)
         self.suspension_view = SuspensionView()
         al.addWidget(self.suspension_view)
         mid_col.addWidget(att)
@@ -502,15 +502,15 @@ class MainWindow(QMainWindow):
 
         # ================= RIGHT: alarms + history table + info =========
         right_wrap = QWidget()
-        right_wrap.setFixedWidth(356)
+        right_wrap.setFixedWidth(350)
         right_col = QVBoxLayout(right_wrap)
         right_col.setContentsMargins(0, 0, 0, 0)
-        right_col.setSpacing(8)
+        right_col.setSpacing(7)
         body.addWidget(right_wrap, 0)
 
         alarm_box = QGroupBox("报警与事件")
         ab = QVBoxLayout(alarm_box)
-        ab.setContentsMargins(8, 10, 8, 8)
+        ab.setContentsMargins(7, 9, 7, 7)
         self.alarm_list = QListWidget()
         self.alarm_list.setWordWrap(True)
         self.alarm_list.setMinimumHeight(210)
@@ -519,7 +519,7 @@ class MainWindow(QMainWindow):
 
         hist_box = QGroupBox("历史记录（最近 8 条）")
         hb = QVBoxLayout(hist_box)
-        hb.setContentsMargins(8, 10, 8, 8)
+        hb.setContentsMargins(7, 9, 7, 7)
         self.history_table = QTableWidget(0, 8)
         self.history_table.setHorizontalHeaderLabels(["时间", "模式", "X", "Y", "温度", "气体", "电池", "故障"])
         self.history_table.verticalHeader().setVisible(False)
@@ -537,7 +537,7 @@ class MainWindow(QMainWindow):
         info_card = QFrame()
         info_card.setObjectName("card")
         il = QVBoxLayout(info_card)
-        il.setContentsMargins(11, 8, 11, 8)
+        il.setContentsMargins(9, 6, 9, 7)
         il.setSpacing(3)
         ititle = QLabel("固件与链路")
         ititle.setObjectName("sectionTitle")
@@ -553,7 +553,7 @@ class MainWindow(QMainWindow):
             il.addWidget(lbl)
         right_col.addWidget(info_card, 0)
 
-        self.statusBar().showMessage("就绪 — 请连接 TCP 或串口；仿真数据仅用于功能验证，不代表实机测试")
+        self.statusBar().showMessage("就绪，等待连接")
 
     def _connect_signals(self) -> None:
         self.btn_connect_tcp.clicked.connect(self._connect_tcp)
@@ -627,7 +627,7 @@ class MainWindow(QMainWindow):
 
         # ---- ARM button & robot state ---------------------------------
         active = bool(client.arm_requested or client.is_robot_armed)
-        arm_text = "已使能 ✓" if active else "ARM 使能"
+        arm_text = "已使能" if active else "ARM 使能"
         want_active = "true" if active else "false"
         if self.btn_arm.property("active") != want_active:
             self.btn_arm.setProperty("active", want_active)
@@ -637,20 +637,20 @@ class MainWindow(QMainWindow):
             self.btn_arm.setEnabled(True)
 
         if tel is None:
-            robot_text, robot_color = "机器人: —", "#7f97b3"
+            robot_text, robot_color = "机器人: —", "#7c8996"
         else:
             mode = int(tel.mode)
             flags = int(tel.fault_flags)
             armed = mode in (1, 2)
             robot_text = f"机器人: {mode_label(mode).split()[0]} · {'已使能' if armed else '未使能'} · 故障 0x{flags:02X}"
             if mode == 3:
-                robot_color = "#f87171"
+                robot_color = "#d36a63"
             elif flags:
-                robot_color = "#fbbf24"
+                robot_color = "#d4a24a"
             elif armed:
-                robot_color = "#6ee7b7"
+                robot_color = "#72b99a"
             else:
-                robot_color = "#93a9c1"
+                robot_color = "#9aa6b2"
         self.lbl_robot_state.setText(robot_text)
         self.lbl_robot_state.setStyleSheet(f"color: {robot_color}; font-size: 11px;")
 
@@ -766,19 +766,19 @@ class MainWindow(QMainWindow):
         self.alarm_list.clear()
         if not feed:
             item = QListWidgetItem("暂无报警与事件")
-            item.setForeground(QColor("#657c97"))
+            item.setForeground(QColor("#6f7b87"))
             self.alarm_list.addItem(item)
             return
-        colors = {"error": "#f87171", "warning": "#fbbf24", "info": "#93c5fd"}
+        colors = {"error": "#d36a63", "warning": "#d4a24a", "info": "#8ab4c2"}
         for entry in feed:
             if entry.wall_time == "当前":
                 time_txt = "实时"
             else:
                 time_txt = entry.wall_time.split("T")[-1][:8]
             detail = f" — {entry.detail}" if entry.detail else ""
-            prefix = "▲ " if entry.level == "error" else ("● " if entry.level == "warning" else "· ")
+            prefix = "● " if entry.level in ("error", "warning") else "· "
             item = QListWidgetItem(f"{prefix}[{entry.level_zh}] {time_txt} {entry.label}{detail}")
-            item.setForeground(QColor(colors.get(entry.level, "#93c5fd")))
+            item.setForeground(QColor(colors.get(entry.level, "#8ab4c2")))
             item.setToolTip(f"{entry.wall_time} | {entry.source} | {entry.label} {entry.detail}".strip())
             self.alarm_list.addItem(item)
 
