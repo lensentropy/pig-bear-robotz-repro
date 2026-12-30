@@ -36,3 +36,8 @@ _scratch/
 !docs/screenshots/
 !docs/reference/
 
+
+recordings/
+controls/slprj/
+*.slxc
+docking/results/_pytest/

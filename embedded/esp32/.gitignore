@@ -1,0 +1,7 @@
+include/bridge_config.h
+.pio/
+.pioenvs/
+.piolibdeps/
+*.bin
+*.elf
+*.map

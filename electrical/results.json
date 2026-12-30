@@ -1,0 +1,1021 @@
+{
+  "assumptions": {
+    "meta": {
+      "title": "整车动力学选型与12V电源预算",
+      "version": "1.0",
+      "scope": "18kg四轮四驱四缸主动悬架小车，15°坡道、行程20-120mm、12V标称直流母线、电源板5V双路仅带低压负载、主动力支路独立。"
+    },
+    "environment": {
+      "facility": "non_explosive_lab",
+      "explosion_proof": false
+    },
+    "vehicle": {
+      "mass_kg": 18.0,
+      "wheel_radius_m": 0.06,
+      "wheelbase_m": 0.36,
+      "track_m": 0.32,
+      "cg_height_m": 0.22,
+      "cg_longitudinal_fraction": 0.5,
+      "cg_lateral_fraction": 0.5,
+      "driven_wheels": 4,
+      "cylinders": 4,
+      "gravity_m_s2": 9.80665,
+      "air_density_kg_m3": 1.225,
+      "drag_area_m2": 0.3,
+      "rolling_resistance_coeff": 0.03,
+      "friction_coeff": 0.6
+    },
+    "requirements": {
+      "slope_deg": 15.0,
+      "max_speed_m_s": 1.2,
+      "accel_up_slope_m_s2": 0.5,
+      "accel_flat_m_s2": 1.0,
+      "design_lateral_accel_m_s2": 0.5,
+      "stroke_min_mm": 20.0,
+      "stroke_max_mm": 120.0,
+      "actuator_move_time_s": 2.0,
+      "bus_nominal_v": 12.0,
+      "bus_low_voltage_limit_v": 10.5
+    },
+    "safety_factors": {
+      "wheel_torque_margin": 1.5,
+      "actuator_force_margin": 1.5
+    },
+    "motor": {
+      "count": 4,
+      "torque_constant_nm_per_a": 0.15,
+      "back_emf_constant_v_s_per_rad": 0.15,
+      "terminal_resistance_ohm": 0.25,
+      "driver_efficiency": 0.9,
+      "driver_dropout_v": 0.2,
+      "driver_min_voltage_v": 9.0,
+      "candidate_rated_torque_nm": 2.0,
+      "candidate_rated_speed_rad_s": 30.0
+    },
+    "actuator": {
+      "count": 4,
+      "motion_ratio_wheel_per_actuator": 1.0,
+      "installation_angle_deg": 0.0,
+      "linkage_efficiency": 0.85,
+      "motor_driver_efficiency": 0.65,
+      "driver_dropout_v": 0.2,
+      "driver_min_voltage_v": 9.0,
+      "candidate_rated_force_n": 300.0,
+      "candidate_rated_speed_m_s": 0.08,
+      "holding_uses_brake": true
+    },
+    "power_5v": {
+      "voltage_v": 5.0,
+      "converter_efficiency": 0.85,
+      "converter_min_input_v": 7.5,
+      "shared_input_limit_a": 1.8,
+      "forbidden_load_classes": [
+        "traction",
+        "actuator",
+        "motor",
+        "high_power"
+      ],
+      "channels": [
+        {
+          "name": "5V_A",
+          "max_current_a": 1.5,
+          "allowed_load_class": "low_voltage",
+          "loads": [
+            {
+              "name": "主控与通信",
+              "current_a": 0.45,
+              "class": "low_voltage"
+            },
+            {
+              "name": "状态显示",
+              "current_a": 0.25,
+              "class": "low_voltage"
+            }
+          ]
+        },
+        {
+          "name": "5V_B",
+          "max_current_a": 1.5,
+          "allowed_load_class": "low_voltage",
+          "loads": [
+            {
+              "name": "传感器",
+              "current_a": 0.3,
+              "class": "low_voltage"
+            },
+            {
+              "name": "无线与记录",
+              "current_a": 0.25,
+              "class": "low_voltage"
+            }
+          ]
+        }
+      ]
+    },
+    "battery": {
+      "chemistry_assumption": "12V标称电池（铅酸或4S LiFePO4）",
+      "nominal_voltage_v": 12.0,
+      "low_voltage_cutoff_v": 10.5,
+      "capacity_ah": 5.0,
+      "max_depth_of_discharge": 0.8,
+      "energy_margin_fraction": 0.1,
+      "continuous_discharge_a": 30.0,
+      "peak_discharge_a": 60.0
+    },
+    "wiring": {
+      "copper_resistivity_ohm_mm2_per_m": 0.01724,
+      "reference_temperature_c": 20.0,
+      "branches": {
+        "main": {
+          "label": "电池至配电",
+          "cable_length_m": 0.5,
+          "cross_section_mm2": 4.0,
+          "ampacity_a": 40.0,
+          "fuse_a": 30.0,
+          "max_drop_percent": 2.0
+        },
+        "traction": {
+          "label": "主驱支路",
+          "cable_length_m": 0.6,
+          "cross_section_mm2": 2.5,
+          "ampacity_a": 30.0,
+          "fuse_a": 25.0,
+          "max_drop_percent": 3.0,
+          "min_load_voltage_v": 9.0
+        },
+        "actuator": {
+          "label": "执行器支路",
+          "cable_length_m": 0.6,
+          "cross_section_mm2": 1.0,
+          "ampacity_a": 10.0,
+          "fuse_a": 5.0,
+          "max_drop_percent": 3.0,
+          "min_load_voltage_v": 9.0
+        },
+        "logic_5v": {
+          "label": "5V电源板输入支路",
+          "cable_length_m": 0.6,
+          "cross_section_mm2": 0.75,
+          "ampacity_a": 6.0,
+          "fuse_a": 2.0,
+          "max_drop_percent": 3.0,
+          "min_load_voltage_v": 7.5
+        }
+      }
+    },
+    "mission": {
+      "segments": [
+        {
+          "name": "15°坡道加速爬行",
+          "duration_s": 30.0,
+          "speed_m_s": 0.3,
+          "slope_deg": 15.0,
+          "accel_m_s2": 0.5,
+          "actuator_strokes": 0.0
+        },
+        {
+          "name": "15°坡道匀速",
+          "duration_s": 60.0,
+          "speed_m_s": 0.3,
+          "slope_deg": 15.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0
+        },
+        {
+          "name": "平路巡航",
+          "duration_s": 120.0,
+          "speed_m_s": 0.8,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0
+        },
+        {
+          "name": "原地整高（四缸同时升降）",
+          "duration_s": 20.0,
+          "speed_m_s": 0.0,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 8.0
+        },
+        {
+          "name": "怠速待机",
+          "duration_s": 60.0,
+          "speed_m_s": 0.0,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0
+        }
+      ]
+    }
+  },
+  "results": {
+    "environment": {
+      "facility": "non_explosive_lab",
+      "explosion_proof": false
+    },
+    "inputs": {
+      "mass_kg": 18.0,
+      "wheel_radius_m": 0.06,
+      "wheelbase_m": 0.36,
+      "track_m": 0.32,
+      "cg_height_m": 0.22,
+      "driven_wheels": 4,
+      "cylinders": 4,
+      "slope_deg": 15.0,
+      "stroke_min_mm": 20.0,
+      "stroke_max_mm": 120.0,
+      "bus_nominal_v": 12.0,
+      "bus_low_voltage_limit_v": 10.5
+    },
+    "scenarios": [
+      {
+        "name": "15°坡道起步",
+        "slope_deg": 15.0,
+        "accel_m_s2": 0.5,
+        "speed_m_s": 0.0,
+        "note": "初速0，不计风阻；坡道+加速+滚阻",
+        "grade_n": 45.68666019578343,
+        "rolling_n": 5.115148112363953,
+        "accel_n": 9.0,
+        "drag_n": 0.0,
+        "total_n": 59.801808308147386,
+        "normal_total_n": 170.50493707879846,
+        "wheel_torque_nm": 0.8970271246222108,
+        "front_axle_n": 51.83284286419825,
+        "rear_axle_n": 118.67209421460021,
+        "min_wheel_load_n": 25.916421432099124,
+        "adhesion_limit_total_n": 102.30296224727907,
+        "adhesion_limit_wheel_torque_nm": 0.9329911715555684,
+        "adhesion_utilization_total": 0.5845559795580398,
+        "adhesion_utilization_wheel": 0.9614529611535391
+      },
+      {
+        "name": "15°坡道最高速",
+        "slope_deg": 15.0,
+        "accel_m_s2": 0.0,
+        "speed_m_s": 1.2,
+        "note": "坡道匀速，含风阻与滚阻",
+        "grade_n": 45.68666019578343,
+        "rolling_n": 5.115148112363953,
+        "accel_n": 0.0,
+        "drag_n": 0.2646,
+        "total_n": 51.06640830814739,
+        "normal_total_n": 170.50493707879846,
+        "wheel_torque_nm": 0.7659961246222108,
+        "front_axle_n": 57.332842864198255,
+        "rear_axle_n": 113.17209421460021,
+        "min_wheel_load_n": 28.666421432099128,
+        "adhesion_limit_total_n": 102.30296224727907,
+        "adhesion_limit_wheel_torque_nm": 1.0319911715555685,
+        "adhesion_utilization_total": 0.4991684227550859,
+        "adhesion_utilization_wheel": 0.7422506565318665
+      },
+      {
+        "name": "平路加速",
+        "slope_deg": 0.0,
+        "accel_m_s2": 1.0,
+        "speed_m_s": 1.2,
+        "note": "平路加速至最高车速，含风阻与滚阻",
+        "grade_n": 0.0,
+        "rolling_n": 5.295591,
+        "accel_n": 18.0,
+        "drag_n": 0.2646,
+        "total_n": 23.560191000000003,
+        "normal_total_n": 176.5197,
+        "wheel_torque_nm": 0.353402865,
+        "front_axle_n": 77.25985,
+        "rear_axle_n": 99.25985,
+        "min_wheel_load_n": 38.629925,
+        "adhesion_limit_total_n": 105.91181999999999,
+        "adhesion_limit_wheel_torque_nm": 1.3906773,
+        "adhesion_utilization_total": 0.222451006884784,
+        "adhesion_utilization_wheel": 0.2541228400003366
+      }
+    ],
+    "wheel_torque": {
+      "required_per_wheel_nm": 0.8970271246222108,
+      "design_per_wheel_nm": 1.3455406869333162,
+      "margin": 1.5,
+      "governing_scenario": "15°坡道起步",
+      "max_wheel_speed_rad_s": 20.0,
+      "max_wheel_speed_rpm": 190.9859317102744,
+      "candidate_rated_torque_nm": 2.0,
+      "candidate_rated_speed_rad_s": 30.0,
+      "torque_utilization_of_candidate": 0.6727703434666581
+    },
+    "adhesion": {
+      "friction_coeff": 0.6,
+      "rolling_resistance_coeff": 0.03,
+      "total_normal_on_grade_n": 170.50493707879846,
+      "total_adhesion_on_grade_n": 102.30296224727905,
+      "max_grade_deg": 29.683140179123296,
+      "max_flat_accel_traction_m_s2": 5.589790499999999,
+      "governing_scenario": "15°坡道起步",
+      "governing_front_axle_n": 51.83284286419825,
+      "governing_wheel_adhesion_torque_nm": 0.9329911715555684,
+      "governing_wheel_utilization": 0.9614529611535391
+    },
+    "tipover": {
+      "static_side_rollover_factor_ssf": 0.7272727272727273,
+      "lateral_tip_angle_deg": 36.02737338510361,
+      "longitudinal_tip_angle_deg": 39.28940686250036,
+      "min_tip_angle_deg": 36.02737338510361,
+      "slope_margin_to_min_tip_deg": 21.02737338510361,
+      "lateral_accel_tip_flat_m_s2": 7.132109090909091,
+      "lateral_accel_tip_on_slope_m_s2": 6.88908836682014,
+      "longitudinal_accel_tip_flat_m_s2": 8.023622727272727,
+      "longitudinal_accel_tip_on_slope_m_s2": 5.212076624018021,
+      "cg_longitudinal_projection_margin_m": 0.121051177665153
+    },
+    "actuator": {
+      "count": 4,
+      "stroke_min_mm": 20.0,
+      "stroke_max_mm": 120.0,
+      "usable_stroke_m": 0.1,
+      "move_time_s": 2.0,
+      "design_speed_m_s": 0.05,
+      "motion_ratio_wheel_per_actuator": 1.0,
+      "installation_angle_deg": 0.0,
+      "linkage_efficiency": 0.85,
+      "sizing_front_axle_n": 51.83284286419825,
+      "sizing_rear_axle_n": 118.67209421460021,
+      "sizing_corners_n": {
+        "front_outer": 27.463296432099124,
+        "front_inner": 24.369546432099124,
+        "rear_outer": 60.882922107300104,
+        "rear_inner": 57.789172107300104
+      },
+      "worst_corner_load_n": 60.882922107300104,
+      "required_force_per_actuator_n": 71.62696718505894,
+      "design_force_per_actuator_n": 107.44045077758841,
+      "mech_power_per_actuator_w": 5.3720225388794205,
+      "bus_power_per_actuator_w": 8.264650059814493,
+      "bus_power_total_w": 33.05860023925797,
+      "candidate_rated_force_n": 300.0,
+      "candidate_rated_speed_m_s": 0.08,
+      "force_utilization_of_candidate": 0.3581348359252947,
+      "speed_utilization_of_candidate": 0.625
+    },
+    "power_5v": {
+      "voltage_v": 5.0,
+      "converter_efficiency": 0.85,
+      "converter_min_input_v": 7.5,
+      "shared_input_limit_a": 1.8,
+      "channels": [
+        {
+          "name": "5V_A",
+          "max_current_a": 1.5,
+          "total_current_a": 0.7,
+          "power_w": 3.5,
+          "utilization": 0.4666666666666666,
+          "loads": [
+            {
+              "name": "主控与通信",
+              "class": "low_voltage",
+              "current_a": 0.45,
+              "power_w": 2.25
+            },
+            {
+              "name": "状态显示",
+              "class": "low_voltage",
+              "current_a": 0.25,
+              "power_w": 1.25
+            }
+          ]
+        },
+        {
+          "name": "5V_B",
+          "max_current_a": 1.5,
+          "total_current_a": 0.55,
+          "power_w": 2.75,
+          "utilization": 0.3666666666666667,
+          "loads": [
+            {
+              "name": "传感器",
+              "class": "low_voltage",
+              "current_a": 0.3,
+              "power_w": 1.5
+            },
+            {
+              "name": "无线与记录",
+              "class": "low_voltage",
+              "current_a": 0.25,
+              "power_w": 1.25
+            }
+          ]
+        }
+      ],
+      "total_5v_current_a": 1.25,
+      "total_5v_dc_power_w": 6.25,
+      "input_power_w": 7.352941176470589,
+      "input_current_at_nominal_a": 0.6127450980392157,
+      "input_current_at_low_a": 0.700280112044818,
+      "only_low_voltage": true
+    },
+    "branch_powers_w": {
+      "traction": 209.01002353940493,
+      "actuator": 33.05860023925797,
+      "logic_5v": 7.352941176470589
+    },
+    "branch_resistances_ohm": {
+      "main": 0.00431,
+      "traction": 0.0082752,
+      "actuator": 0.020687999999999998,
+      "logic_5v": 0.027583999999999997
+    },
+    "peak": {
+      "definition": "四轮主驱同时按设计轮端扭矩与最高车速、四缸同时按设计推力与设计速度、5V双路同时按全部负载电流；保守并发假设",
+      "motor_current_per_motor_a": 8.970271246222108,
+      "traction_mech_power_w": 107.6432549546653,
+      "traction_copper_loss_w": 80.46576623079913,
+      "traction_bus_power_w": 209.01002353940493,
+      "actuator_bus_power_w": 33.05860023925797,
+      "logic_bus_power_w": 7.352941176470589,
+      "total_bus_power_w": 249.42156495513348,
+      "motor_required_bus_voltage_v": 5.442567811555527,
+      "battery_current_nominal_a": 21.178285561927,
+      "battery_current_low_a": 24.348533466764835,
+      "battery_power_nominal_w": 254.13942674312403,
+      "battery_power_low_w": 255.65960140103076,
+      "min_load_voltage_requirements_v": {
+        "traction": 9.0,
+        "actuator": 9.0,
+        "logic_5v": 7.5
+      }
+    },
+    "operating_points": {
+      "nominal": {
+        "source_voltage_v": 12.0,
+        "bus_voltage_v": 11.908721589228094,
+        "battery_current_a": 21.178285561927,
+        "main_drop_v": 0.09127841077190624,
+        "main_drop_percent": 0.7606534230992186,
+        "main_wire_loss_w": 1.9331202489662855,
+        "branch_power_at_distribution_w": 252.2063064941577,
+        "battery_power_w": 254.13942674312403,
+        "total_wire_loss_w": 4.717861787990508,
+        "branches": {
+          "traction": {
+            "power_w": 209.01002353940493,
+            "load_voltage_v": 11.761667633902249,
+            "upstream_voltage_v": 11.908721589228094,
+            "current_a": 17.77044123717176,
+            "drop_v": 0.14705395532584475,
+            "drop_percent": 1.2348424994573794,
+            "wire_loss_w": 2.6132136718115873,
+            "resistance_ohm": 0.0082752
+          },
+          "actuator": {
+            "power_w": 33.05860023925797,
+            "load_voltage_v": 11.851012060433238,
+            "upstream_voltage_v": 11.908721589228094,
+            "current_a": 2.7895170531156683,
+            "drop_v": 0.05770952879485591,
+            "drop_percent": 0.48459885775696065,
+            "wire_loss_w": 0.16098171470052314,
+            "resistance_ohm": 0.020687999999999998
+          },
+          "logic_5v": {
+            "power_w": 7.352941176470589,
+            "load_voltage_v": 11.891665649767187,
+            "upstream_voltage_v": 11.908721589228094,
+            "current_a": 0.6183272716395741,
+            "drop_v": 0.017055939460906444,
+            "drop_percent": 0.14322225381718734,
+            "wire_loss_w": 0.010546152512111764,
+            "resistance_ohm": 0.027583999999999997
+          }
+        }
+      },
+      "low_voltage": {
+        "source_voltage_v": 10.5,
+        "bus_voltage_v": 10.395057820758243,
+        "battery_current_a": 24.348533466764835,
+        "main_drop_v": 0.10494217924175686,
+        "main_drop_percent": 0.99944932611197,
+        "main_wire_loss_w": 2.5551881633431406,
+        "branch_power_at_distribution_w": 253.1044132376876,
+        "battery_power_w": 255.65960140103076,
+        "total_wire_loss_w": 6.238036445897245,
+        "branches": {
+          "traction": {
+            "power_w": 209.01002353940493,
+            "load_voltage_v": 10.225919013327927,
+            "upstream_voltage_v": 10.395057820758243,
+            "current_a": 20.439241037112872,
+            "drop_v": 0.16913880743031662,
+            "drop_percent": 1.6271079040326029,
+            "wire_loss_w": 3.457068853798055,
+            "resistance_ohm": 0.0082752
+          },
+          "actuator": {
+            "power_w": 33.05860023925797,
+            "load_voltage_v": 10.328843600833899,
+            "upstream_voltage_v": 10.395057820758243,
+            "current_a": 3.2006100118109044,
+            "drop_v": 0.06621421992434406,
+            "drop_percent": 0.636977889551693,
+            "wire_loss_w": 0.21192589521410443,
+            "resistance_ohm": 0.020687999999999998
+          },
+          "logic_5v": {
+            "power_w": 7.352941176470589,
+            "load_voltage_v": 10.375509524944516,
+            "upstream_voltage_v": 10.395057820758243,
+            "current_a": 0.7086824178410563,
+            "drop_v": 0.019548295813727634,
+            "drop_percent": 0.1880537477597381,
+            "wire_loss_w": 0.013853533541944744,
+            "resistance_ohm": 0.027583999999999997
+          }
+        }
+      }
+    },
+    "energy": {
+      "segments": [
+        {
+          "name": "15°坡道加速爬行",
+          "duration_s": 30.0,
+          "speed_m_s": 0.3,
+          "slope_deg": 15.0,
+          "accel_m_s2": 0.5,
+          "actuator_strokes": 0.0,
+          "total_force_n": 59.818345808147384,
+          "drive_power_w": 59.69760966075029,
+          "motor_copper_loss_w": 35.78234495223104,
+          "drive_energy_wh": 0.4974800805062524,
+          "actuator_energy_wh": 0.0,
+          "logic_power_w": 7.352941176470589,
+          "logic_energy_wh": 0.06127450980392157,
+          "total_energy_wh": 0.558754590310174,
+          "note": "驱动：轮端总力59.82 N，机械功率17.95 W"
+        },
+        {
+          "name": "15°坡道匀速",
+          "duration_s": 60.0,
+          "speed_m_s": 0.3,
+          "slope_deg": 15.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0,
+          "total_force_n": 50.818345808147384,
+          "drive_power_w": 45.6339404991208,
+          "motor_copper_loss_w": 25.825042706764506,
+          "drive_energy_wh": 0.7605656749853466,
+          "actuator_energy_wh": 0.0,
+          "logic_power_w": 7.352941176470589,
+          "logic_energy_wh": 0.12254901960784315,
+          "total_energy_wh": 0.8831146945931897,
+          "note": "驱动：轮端总力50.82 N，机械功率15.25 W"
+        },
+        {
+          "name": "平路巡航",
+          "duration_s": 120.0,
+          "speed_m_s": 0.8,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0,
+          "total_force_n": 5.413191,
+          "drive_power_w": 5.137310186694234,
+          "motor_copper_loss_w": 0.2930263680248101,
+          "drive_energy_wh": 0.1712436728898078,
+          "actuator_energy_wh": 0.0,
+          "logic_power_w": 7.352941176470589,
+          "logic_energy_wh": 0.2450980392156863,
+          "total_energy_wh": 0.4163417121054941,
+          "note": "驱动：轮端总力5.41 N，机械功率4.33 W"
+        },
+        {
+          "name": "原地整高（四缸同时升降）",
+          "duration_s": 20.0,
+          "speed_m_s": 0.0,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 8.0,
+          "total_force_n": 5.295591,
+          "drive_power_w": 0.0,
+          "motor_copper_loss_w": 0.0,
+          "drive_energy_wh": 0.0,
+          "actuator_energy_wh": 0.03673177804361997,
+          "logic_power_w": 7.352941176470589,
+          "logic_energy_wh": 0.04084967320261438,
+          "total_energy_wh": 0.07758145124623435,
+          "note": "静止：坡道由机械制动保持，不计电机保持电流"
+        },
+        {
+          "name": "怠速待机",
+          "duration_s": 60.0,
+          "speed_m_s": 0.0,
+          "slope_deg": 0.0,
+          "accel_m_s2": 0.0,
+          "actuator_strokes": 0.0,
+          "total_force_n": 5.295591,
+          "drive_power_w": 0.0,
+          "motor_copper_loss_w": 0.0,
+          "drive_energy_wh": 0.0,
+          "actuator_energy_wh": 0.0,
+          "logic_power_w": 7.352941176470589,
+          "logic_energy_wh": 0.12254901960784315,
+          "total_energy_wh": 0.12254901960784315,
+          "note": "静止：坡道由机械制动保持，不计电机保持电流"
+        }
+      ],
+      "total_duration_s": 290.0,
+      "drive_energy_wh": 1.4292894283814066,
+      "actuator_energy_wh": 0.03673177804361997,
+      "logic_energy_wh": 0.5923202614379086,
+      "total_energy_wh": 2.0583414678629355,
+      "energy_margin_fraction": 0.1,
+      "required_with_margin_wh": 2.264175614649229,
+      "battery_usable_energy_wh": 48.0,
+      "required_capacity_ah": 0.23585162652596134,
+      "battery_capacity_ah": 5.0,
+      "capacity_utilization": 0.047170325305192266,
+      "average_bus_current_a": 2.1293187598582093,
+      "notes": "未计线路损耗、静态功耗与轻载效率下降，由能量裕度系数覆盖"
+    },
+    "checks": [
+      {
+        "category": "轮扭矩",
+        "item": "设计轮端扭矩 ≤ 候选电机额定转矩",
+        "value": 1.3455406869333162,
+        "unit": "N·m",
+        "limit": 2.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "需求0.897×裕度1.5，控制场景：15°坡道起步"
+      },
+      {
+        "category": "轮扭矩",
+        "item": "最高车速轮转速 ≤ 候选电机额定转速",
+        "value": 20.0,
+        "unit": "rad/s",
+        "limit": 30.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "最高车速1.2 m/s，轮半径0.06 m"
+      },
+      {
+        "category": "附着",
+        "item": "需求坡度 ≤ 四驱最大附着爬坡度",
+        "value": 15.0,
+        "unit": "deg",
+        "limit": 29.683140179123296,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "tanθmax=μ-Crr=0.6-0.03，未计风阻与加速"
+      },
+      {
+        "category": "附着",
+        "item": "控制场景总驱动力 ≤ 总附着力",
+        "value": 59.801808308147386,
+        "unit": "N",
+        "limit": 102.30296224727907,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "控制场景：15°坡道起步"
+      },
+      {
+        "category": "附着",
+        "item": "控制场景单轮需求扭矩 ≤ 最小轴单轮附着扭矩",
+        "value": 0.8970271246222108,
+        "unit": "N·m",
+        "limit": 0.9329911715555684,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "前轴上坡减载；最小轴单轮载荷25.92 N，等扭矩四驱假设"
+      },
+      {
+        "category": "附着",
+        "item": "平路设计加速度 ≤ 附着极限加速度",
+        "value": 1.0,
+        "unit": "m/s²",
+        "limit": 5.589790499999999,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "附着极限加速度(μ-Crr)g，未计风阻"
+      },
+      {
+        "category": "倾覆",
+        "item": "需求坡度 < 最小静态倾覆角",
+        "value": 15.0,
+        "unit": "deg",
+        "limit": 36.02737338510361,
+        "operator": "<",
+        "status": "PASS",
+        "note": "纵向39.29°、横向36.03°取小；刚性车体假设"
+      },
+      {
+        "category": "倾覆",
+        "item": "坡道设计纵向加速度 < 坡道纵向倾覆阈值",
+        "value": 0.5,
+        "unit": "m/s²",
+        "limit": 5.212076624018021,
+        "operator": "<",
+        "status": "PASS",
+        "note": "阈值 g[(L/2h)cosθ-sinθ]；负值表示静置即倾覆"
+      },
+      {
+        "category": "倾覆",
+        "item": "设计横向加速度 < 坡道横向倾覆阈值",
+        "value": 0.5,
+        "unit": "m/s²",
+        "limit": 6.88908836682014,
+        "operator": "<",
+        "status": "PASS",
+        "note": "阈值 g(T/2h)cosθ，等侧倾刚度假设"
+      },
+      {
+        "category": "倾覆",
+        "item": "质心纵向投影距坡上支撑边界 > 0",
+        "value": 0.121051177665153,
+        "unit": "m",
+        "limit": 0.0,
+        "operator": ">",
+        "status": "PASS",
+        "note": "L/2 - h·tanθ"
+      },
+      {
+        "category": "执行器",
+        "item": "执行器设计推力 ≤ 候选额定推力",
+        "value": 107.44045077758841,
+        "unit": "N",
+        "limit": 300.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "最不利角载荷60.88 N（坡道+纵向/横向加速度）"
+      },
+      {
+        "category": "执行器",
+        "item": "执行器设计速度 ≤ 候选额定速度",
+        "value": 0.05,
+        "unit": "m/s",
+        "limit": 0.08,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "有效行程100.0 mm / 2.0 s"
+      },
+      {
+        "category": "执行器",
+        "item": "选型工况最小轴法向载荷 ≥ 0",
+        "value": 51.83284286419825,
+        "unit": "N",
+        "limit": 0.0,
+        "operator": ">=",
+        "status": "PASS",
+        "note": "负值表示该工况已倾覆，载荷假设失效"
+      },
+      {
+        "category": "执行器",
+        "item": "执行器有效行程 > 0",
+        "value": 100.0,
+        "unit": "mm",
+        "limit": 0.0,
+        "operator": ">",
+        "status": "PASS",
+        "note": "给定行程20-120 mm"
+      },
+      {
+        "category": "5V电源",
+        "item": "5V_A 电流 ≤ 单路限值",
+        "value": 0.7,
+        "unit": "A",
+        "limit": 1.5,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "仅低压负载；单路限值1.5 A"
+      },
+      {
+        "category": "5V电源",
+        "item": "5V_B 电流 ≤ 单路限值",
+        "value": 0.55,
+        "unit": "A",
+        "limit": 1.5,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "仅低压负载；单路限值1.5 A"
+      },
+      {
+        "category": "5V电源",
+        "item": "双路总电流 ≤ 5V转换器共享限值",
+        "value": 1.25,
+        "unit": "A",
+        "limit": 1.8,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "5V双路仅低压；共享限值按电源板1.8 A降额"
+      },
+      {
+        "category": "线压降",
+        "item": "干线压降率 ≤ 限值（低压极限）",
+        "value": 0.99944932611197,
+        "unit": "%",
+        "limit": 2.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "电池至配电；恒功率负载模型，20°C铜"
+      },
+      {
+        "category": "线路",
+        "item": "干线电流 ≤ 保险丝额定",
+        "value": 24.348533466764835,
+        "unit": "A",
+        "limit": 30.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "电池至配电；峰值并发/低压极限"
+      },
+      {
+        "category": "线路",
+        "item": "干线电流 ≤ 载流量",
+        "value": 24.348533466764835,
+        "unit": "A",
+        "limit": 40.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "电池至配电；未计温度/线束降额"
+      },
+      {
+        "category": "线压降",
+        "item": "主驱支路压降率 ≤ 限值（低压极限）",
+        "value": 1.6271079040326029,
+        "unit": "%",
+        "limit": 3.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "上游10.395 V，负载端10.226 V"
+      },
+      {
+        "category": "低电压",
+        "item": "主驱支路负载端电压 ≥ 最低需求（低压极限）",
+        "value": 10.225919013327927,
+        "unit": "V",
+        "limit": 9.0,
+        "operator": ">=",
+        "status": "PASS",
+        "note": "最低需求取线束限值、驱动器最低电压及电机所需母线电压的最大值"
+      },
+      {
+        "category": "线路",
+        "item": "主驱支路电流 ≤ 保险丝额定",
+        "value": 20.439241037112872,
+        "unit": "A",
+        "limit": 25.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "低压极限峰值并发"
+      },
+      {
+        "category": "线路",
+        "item": "主驱支路电流 ≤ 载流量",
+        "value": 20.439241037112872,
+        "unit": "A",
+        "limit": 30.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "未计温度/线束降额"
+      },
+      {
+        "category": "线压降",
+        "item": "执行器支路压降率 ≤ 限值（低压极限）",
+        "value": 0.636977889551693,
+        "unit": "%",
+        "limit": 3.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "上游10.395 V，负载端10.329 V"
+      },
+      {
+        "category": "低电压",
+        "item": "执行器支路负载端电压 ≥ 最低需求（低压极限）",
+        "value": 10.328843600833899,
+        "unit": "V",
+        "limit": 9.0,
+        "operator": ">=",
+        "status": "PASS",
+        "note": "最低需求取线束限值、驱动器最低电压及电机所需母线电压的最大值"
+      },
+      {
+        "category": "线路",
+        "item": "执行器支路电流 ≤ 保险丝额定",
+        "value": 3.2006100118109044,
+        "unit": "A",
+        "limit": 5.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "低压极限峰值并发"
+      },
+      {
+        "category": "线路",
+        "item": "执行器支路电流 ≤ 载流量",
+        "value": 3.2006100118109044,
+        "unit": "A",
+        "limit": 10.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "未计温度/线束降额"
+      },
+      {
+        "category": "线压降",
+        "item": "5V电源板输入支路压降率 ≤ 限值（低压极限）",
+        "value": 0.1880537477597381,
+        "unit": "%",
+        "limit": 3.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "上游10.395 V，负载端10.376 V"
+      },
+      {
+        "category": "低电压",
+        "item": "5V电源板输入支路负载端电压 ≥ 最低需求（低压极限）",
+        "value": 10.375509524944516,
+        "unit": "V",
+        "limit": 7.5,
+        "operator": ">=",
+        "status": "PASS",
+        "note": "最低需求取线束限值、驱动器最低电压及电机所需母线电压的最大值"
+      },
+      {
+        "category": "线路",
+        "item": "5V电源板输入支路电流 ≤ 保险丝额定",
+        "value": 0.7086824178410563,
+        "unit": "A",
+        "limit": 2.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "低压极限峰值并发"
+      },
+      {
+        "category": "线路",
+        "item": "5V电源板输入支路电流 ≤ 载流量",
+        "value": 0.7086824178410563,
+        "unit": "A",
+        "limit": 6.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "未计温度/线束降额"
+      },
+      {
+        "category": "低电压",
+        "item": "主驱工作点所需母线电压 ≤ 主驱负载端电压（低压极限）",
+        "value": 5.442567811555527,
+        "unit": "V",
+        "limit": 10.225919013327927,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "Ke·ω + I·R + 驱动器压降；采用设计转矩与最高车速"
+      },
+      {
+        "category": "电池",
+        "item": "峰值并发电池电流 ≤ 峰值放电能力",
+        "value": 24.348533466764835,
+        "unit": "A",
+        "limit": 60.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "低压极限下恒功率电流最大"
+      },
+      {
+        "category": "低电压",
+        "item": "电池低压截止值 < 标称母线电压",
+        "value": 10.5,
+        "unit": "V",
+        "limit": 12.0,
+        "operator": "<",
+        "status": "PASS",
+        "note": "截止值按负载端"
+      },
+      {
+        "category": "能量",
+        "item": "含裕度需求容量 ≤ 电池标称容量（受DoD约束）",
+        "value": 0.23585162652596134,
+        "unit": "Ah",
+        "limit": 5.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "任务总能量2.058 Wh×1.10，DoD=0.8"
+      },
+      {
+        "category": "电池",
+        "item": "任务平均母线电流 ≤ 电池连续放电能力",
+        "value": 2.1293187598582093,
+        "unit": "A",
+        "limit": 30.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "按标称母线电压与任务总时长折算"
+      }
+    ],
+    "warnings": [
+      "设计轮端扭矩1.346 N·m（含1.5倍裕度）超过15°坡道起步前轴单轮附着扭矩0.933 N·m；等扭矩四驱不能全额输出该裕度，需牵引力控制/前后扭矩分配或提高附着条件。",
+      "控制场景单轮需求扭矩已达前轴单轮附着扭矩的96.1%，15°坡道起步附着裕度偏小。",
+      "静态侧倾因子SSF=T/(2h)=0.727<1：横向无侧倾约束时稳定角仅36.03°，需限制横向加速度并避免侧坡/急转。"
+    ],
+    "summary": {
+      "checks_total": 37,
+      "checks_passed": 37,
+      "checks_failed": 0,
+      "all_checks_passed": true,
+      "warnings_count": 3
+    }
+  }
+}

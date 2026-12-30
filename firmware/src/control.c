@@ -180,6 +180,29 @@ float control_pid_update(ctrl_pid_t *p, float setpoint, float measured, float dt
     return out;
 }
 
+/* ---- optional body-attitude outer loop ------------------------------------ */
+void control_attitude_loop_reset(ctrl_state_t *c)
+{
+    if (c == NULL) {
+        return;
+    }
+    control_pid_reset(&c->pitch_pid);
+    control_pid_reset(&c->roll_pid);
+    c->pitch_trim_deg = 0.0f;
+    c->roll_trim_deg = 0.0f;
+}
+
+void control_attitude_loop_set_enabled(ctrl_state_t *c, bool enabled)
+{
+    if (c == NULL) {
+        return;
+    }
+    if (c->attitude_loop_enabled != enabled) {
+        c->attitude_loop_enabled = enabled;
+        control_attitude_loop_reset(c);
+    }
+}
+
 /* ---- differential drive kinematics ---------------------------------------- */
 void control_diff_kinematics(float linear_mps, float angular_rps,
                              float wheel_radius_m, float track_width_m,
@@ -234,7 +257,9 @@ static void reset_outputs(ctrl_state_t *c)
         c->wheel_rpm_meas[i] = 0;
         c->susp_pwm[i] = CTRL_SUSP_PWM_NEUTRAL;
         control_pid_reset(&c->susp_pid[i]);
+        c->susp_eff_target_mm[i] = 0.0f;
     }
+    control_attitude_loop_reset(c);
 }
 
 static void clear_motion_targets(ctrl_state_t *c)
@@ -342,9 +367,16 @@ void control_init(ctrl_state_t *c, uint32_t now_ms)
     for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
         c->susp_height_mm[i] = 0.0f;
         c->susp_pwm[i] = CTRL_SUSP_PWM_NEUTRAL;
+        c->susp_eff_target_mm[i] = 0.0f;
         control_pid_init(&c->susp_pid[i], CTRL_SUSP_KP, CTRL_SUSP_KI, CTRL_SUSP_KD,
                          -(float)CTRL_SUSP_PWM_MAX, (float)CTRL_SUSP_PWM_MAX);
     }
+    c->attitude_loop_enabled = CTRL_ATTITUDE_LOOP_ENABLED_DEFAULT;
+    control_pid_init(&c->pitch_pid, CTRL_ATTITUDE_KP, CTRL_ATTITUDE_KI, CTRL_ATTITUDE_KD,
+                     -CTRL_ATTITUDE_TRIM_LIMIT_DEG, CTRL_ATTITUDE_TRIM_LIMIT_DEG);
+    control_pid_init(&c->roll_pid, CTRL_ATTITUDE_KP, CTRL_ATTITUDE_KI, CTRL_ATTITUDE_KD,
+                     -CTRL_ATTITUDE_TRIM_LIMIT_DEG, CTRL_ATTITUDE_TRIM_LIMIT_DEG);
+    control_attitude_loop_reset(c);
 }
 
 void control_set_imu(ctrl_state_t *c, float ax_g, float ay_g, float az_g,
@@ -599,8 +631,56 @@ void control_tick(ctrl_state_t *c, uint32_t now_ms)
             c->wheel_rpm_meas[i] = r;
         }
         if (c->susp_fb_valid) {
+            if (c->attitude_loop_enabled && c->imu_valid && c->att.initialized) {
+                const float ip = c->pitch_pid.integral;
+                const float ir = c->roll_pid.integral;
+                c->pitch_trim_deg = control_pid_update(&c->pitch_pid, c->pitch_target_deg,
+                                                       c->att.pitch_deg, dt);
+                c->roll_trim_deg = control_pid_update(&c->roll_pid, c->roll_target_deg,
+                                                      c->att.roll_deg, dt);
+                const float pr = c->pitch_trim_deg * 0.01745329252f;
+                const float rr = c->roll_trim_deg * 0.01745329252f;
+                /* Fifth-order tan approximation over +/-15 degrees. */
+                const float p_tan = pr * (1.0f + pr * pr * (1.0f / 3.0f + pr * pr * (2.0f / 15.0f)));
+                const float r_tan = rr * (1.0f + rr * rr * (1.0f / 3.0f + rr * rr * (2.0f / 15.0f)));
+                const float a = 500.0f * CTRL_WHEELBASE_M;
+                const float b = 500.0f * CTRL_TRACK_WIDTH_M;
+                float p_off = a * p_tan;
+                float r_off = b * r_tan;
+                const float mid = (CTRL_SUSP_MAX_MM + CTRL_SUSP_MIN_MM) * 0.5f;
+                const float limit = CTRL_SUSP_MAX_MM - mid;
+                const float excess = pb_fabsf(p_off) + pb_fabsf(r_off) - limit;
+                if (excess > 0.0f) {
+                    const float cut = excess / (a + b);
+                    float p = control_clampf(pb_fabsf(p_off) - a * cut, 0.0f, limit);
+                    float r = control_clampf(pb_fabsf(r_off) - b * cut, 0.0f, limit);
+                    p_off = p_off < 0.0f ? -p : p;
+                    r_off = r_off < 0.0f ? -r : r;
+                    if ((c->pitch_target_deg - c->att.pitch_deg) * p_tan > 0.0f)
+                        c->pitch_pid.integral = ip;
+                    if ((c->roll_target_deg - c->att.roll_deg) * r_tan > 0.0f)
+                        c->roll_pid.integral = ir;
+                }
+                const float off[CTRL_SUSP_CHANNELS] = {
+                    +p_off + r_off, /* FL */
+                    +p_off - r_off, /* FR */
+                    -p_off + r_off, /* RL */
+                    -p_off - r_off, /* RR */
+                };
+                for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
+                    c->susp_eff_target_mm[i] = control_clampf(
+                        c->susp_target_mm[i] + off[i], CTRL_SUSP_MIN_MM, CTRL_SUSP_MAX_MM);
+                }
+            } else {
+                /* Disabled or outer-loop feedback unavailable: reset outer
+                 * state and fall back to the unmodified corner targets. */
+                control_attitude_loop_reset(c);
+                for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
+                    c->susp_eff_target_mm[i] = c->susp_target_mm[i];
+                }
+            }
             for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
-                const float u = control_pid_update(&c->susp_pid[i], c->susp_target_mm[i],
+                const float u = control_pid_update(&c->susp_pid[i], c->susp_eff_target_mm[i],
                                                    c->susp_height_mm[i], dt);
                 c->susp_pwm[i] = round_f_to_i32(control_clampf(u, -(float)CTRL_SUSP_PWM_MAX,
                                                                (float)CTRL_SUSP_PWM_MAX));
@@ -610,7 +690,9 @@ void control_tick(ctrl_state_t *c, uint32_t now_ms)
             for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
                 c->susp_pwm[i] = CTRL_SUSP_PWM_NEUTRAL;
                 control_pid_reset(&c->susp_pid[i]);
+                c->susp_eff_target_mm[i] = 0.0f;
             }
+            control_attitude_loop_reset(c);
         }
     } else {
         reset_outputs(c);

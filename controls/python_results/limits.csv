@@ -1,0 +1,13 @@
+profile,active,peak_under_3deg,travel_margin_mm,at_stop,tire_contact
+pitch15,0,False,50.0,False,True
+pitch15,1,True,1.78,False,True
+pitch15,2,True,1.78,False,True
+roll12,0,False,50.0,False,True
+roll12,1,True,15.9986,False,True
+roll12,2,True,15.9986,False,True
+ridge24,0,False,50.0,False,True
+ridge24,1,True,41.6126,False,True
+ridge24,2,True,41.6126,False,True
+combined,0,False,50.0,False,True
+combined,1,False,0.0,True,True
+combined,2,True,0.0,True,True

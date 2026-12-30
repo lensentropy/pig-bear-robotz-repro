@@ -1,0 +1,2 @@
+scenario,seed,samples,duration_s,rmse_x_m,rmse_y_m,rmse_2d_m,mean_error_m,max_error_m,p95_error_m,mean_pos_sigma_m,final_pos_sigma_m,descend_fraction,hold_fraction,go_around_fraction,go_around_events,go_around_time_s,vision_accepted,vision_rejected,uwb_accepted,uwb_rejected
+synthetic_clean,7,901,18.000000,0.008395,0.008644,0.012049,0.010496,0.037925,0.022463,0.023014,0.018075,0.099889,0.900111,0.000000,0,0.000000,361,0,724,0

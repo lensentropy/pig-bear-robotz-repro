@@ -1,13 +1,14 @@
 /*
  * control.h — mode state machine, safety interlocks, differential kinematics,
- *             complementary attitude filter and per-wheel suspension PID.
+ *             complementary attitude filter, per-wheel suspension PID and
+ *             optional body-attitude outer-loop PID.
  *
  * Pure C (no hardware access, no heap, no libm) so the whole module is
  * host-testable; main.c feeds sensor samples and drains outputs.
  *
  * Coordinate convention (body frame): X forward, Y left, Z up.
  *   pitch > 0 : nose up      (ax > 0 at rest, gyro_pitch > 0)
- *   roll  > 0 : right side down (ay > 0 at rest, gyro_roll > 0)
+ *   roll  > 0 : left side high / right side down (ay > 0 at rest, gyro_roll > 0)
  *   yaw_rate  : deg/s about +Z
  */
 #ifndef PIGBEAR_CONTROL_H
@@ -33,7 +34,7 @@ extern "C" {
 #define CTRL_SUSP_MAX_MM            120.0f
 #define CTRL_PITCH_TARGET_LIMIT_DEG 30.0f
 #define CTRL_ROLL_TARGET_LIMIT_DEG  30.0f
-#define CTRL_SUSP_HOLD_DEFAULT_MM   60.0f
+#define CTRL_SUSP_HOLD_DEFAULT_MM   70.0f   /* mid-stroke of 20..120 mm travel */
 #define CTRL_SUSP_PWM_MAX           1000      /* signed permille, -1000..+1000 */
 #define CTRL_SUSP_PWM_NEUTRAL       0
 
@@ -45,8 +46,19 @@ extern "C" {
 #define CTRL_VBAT_LOW_CLEAR_MV      10500u
 
 /* Robot geometry assumptions (configurable; NOT measured) */
-#define CTRL_WHEEL_RADIUS_M         0.0325f   /* 65 mm wheel diameter */
-#define CTRL_TRACK_WIDTH_M          0.160f    /* left/right wheel track */
+#define CTRL_WHEEL_RADIUS_M         0.060f    /* 120 mm wheel diameter */
+#define CTRL_TRACK_WIDTH_M          0.320f    /* left/right wheel track, m */
+#define CTRL_WHEELBASE_M            0.360f    /* front/rear axle spacing, m */
+
+/* Optional body-attitude outer loop (default OFF, disabled in control_init).
+ * Outputs pitch/roll trim in degrees, clamped and converted to per-corner
+ * suspension height offsets (mm) using wheelbase/track geometry.
+ * Gains are software defaults, NOT tuned on real hardware. */
+#define CTRL_ATTITUDE_LOOP_ENABLED_DEFAULT false
+#define CTRL_ATTITUDE_KP            1.0f
+#define CTRL_ATTITUDE_KI            0.2f
+#define CTRL_ATTITUDE_KD            0.02f
+#define CTRL_ATTITUDE_TRIM_LIMIT_DEG 15.0f
 
 /* Complementary filter time constant */
 #define CTRL_ATTITUDE_TAU_S         0.5f
@@ -154,6 +166,12 @@ typedef struct {
     float susp_height_mm[CTRL_SUSP_CHANNELS];
 
     ctrl_pid_t susp_pid[CTRL_SUSP_CHANNELS];
+    bool attitude_loop_enabled;                 /* default false */
+    ctrl_pid_t pitch_pid;                       /* outer loop, output deg */
+    ctrl_pid_t roll_pid;                        /* outer loop, output deg */
+    float pitch_trim_deg;                       /* outer loop output, + = nose up */
+    float roll_trim_deg;                        /* outer loop output, + = left high */
+    float susp_eff_target_mm[CTRL_SUSP_CHANNELS]; /* base + attitude offsets, clamped */
 
     uint32_t last_tick_ms;
     bool tick_initialized;
@@ -180,6 +198,10 @@ void control_attitude_update(ctrl_attitude_t *a, float ax_g, float ay_g, float a
 void control_pid_init(ctrl_pid_t *p, float kp, float ki, float kd, float out_min, float out_max);
 void control_pid_reset(ctrl_pid_t *p);
 float control_pid_update(ctrl_pid_t *p, float setpoint, float measured, float dt_s);
+
+/* ---- optional body-attitude outer loop ------------------------------------ */
+void control_attitude_loop_set_enabled(ctrl_state_t *c, bool enabled);
+void control_attitude_loop_reset(ctrl_state_t *c);
 
 /* ---- differential kinematics ---------------------------------------------- */
 /* rpm_out[FL,FR,RL,RR] = f(linear_mps, angular_rps, radius_m, track_m), rounded. */

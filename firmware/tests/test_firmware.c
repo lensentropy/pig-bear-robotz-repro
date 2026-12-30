@@ -768,7 +768,7 @@ static void test_unarmed_restrictions(void)
     st = control_apply_command(&c, &cmd, 7, 35, &detail);
     CHECK(st == PB_ACK_OK && c.armed && c.mode == CTRL_MODE_MANUAL, "armed MANUAL");
     tick_kick(&c, 35);
-    CHECK(c.wheel_rpm_out[0] == 147, "drives after arm: rpm0=%d", c.wheel_rpm_out[0]);
+    CHECK(c.wheel_rpm_out[0] == 80, "drives after arm: rpm0=%d", c.wheel_rpm_out[0]);
     cmd.command_flags = 0;
     cmd.linear_mmps = 0;
     st = control_apply_command(&c, &cmd, 8, 40, &detail);
@@ -810,10 +810,10 @@ static void test_arm_clamps_kinematics_and_suspension(void)
     CHECK(approx(c.susp_target_mm[3], 70.0f, 1e-4f), "susp zero -> hold 70 got %.2f", c.susp_target_mm[3]);
 
     tick_kick(&c, 5);
-    /* K = 30/(pi*0.0325) = 293.82451 rpm per m/s; half track = 0.08 m */
-    CHECK(c.wheel_rpm_out[0] == 488 && c.wheel_rpm_out[1] == 394 &&
-          c.wheel_rpm_out[2] == 488 && c.wheel_rpm_out[3] == 394,
-          "wheel rpm %d %d %d %d (expect 488 394 488 394)",
+    /* K = 30/(pi*0.060) = 159.15494 rpm per m/s; half track = 0.16 m */
+    CHECK(c.wheel_rpm_out[0] == 290 && c.wheel_rpm_out[1] == 188 &&
+          c.wheel_rpm_out[2] == 290 && c.wheel_rpm_out[3] == 188,
+          "wheel rpm %d %d %d %d (expect 290 188 290 188)",
           c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
     CHECK(c.susp_pwm[0] < 0 && c.susp_pwm[0] >= -1000, "susp FL target below height -> negative pwm=%d", (int)c.susp_pwm[0]);
     CHECK(c.susp_pwm[1] < 0, "susp FR negative pwm=%d", (int)c.susp_pwm[1]);
@@ -824,23 +824,23 @@ static void test_arm_clamps_kinematics_and_suspension(void)
     cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&c, &cmd, 8, 10, &detail) == PB_ACK_OK, "apply forward");
     tick_kick(&c, 10);
-    CHECK(c.wheel_rpm_out[0] == 147 && c.wheel_rpm_out[1] == 147 && c.wheel_rpm_out[2] == 147 && c.wheel_rpm_out[3] == 147,
-          "0.5 m/s -> 147 rpm each: %d %d %d %d", c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
+    CHECK(c.wheel_rpm_out[0] == 80 && c.wheel_rpm_out[1] == 80 && c.wheel_rpm_out[2] == 80 && c.wheel_rpm_out[3] == 80,
+          "0.5 m/s -> 80 rpm each: %d %d %d %d", c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
 
-    /* Pure rotation +0.5 rad/s: left negative, right positive (11.75 -> 12 rpm) */
+    /* Pure rotation +0.5 rad/s: left negative, right positive (-12.73 -> -13, +13 rpm) */
     cmd = cmd_arm(PB_MODE_MANUAL, 0, 500);
     CHECK(control_apply_command(&c, &cmd, 9, 15, &detail) == PB_ACK_OK, "apply spin");
     tick_kick(&c, 15);
-    CHECK(c.wheel_rpm_out[0] == -12 && c.wheel_rpm_out[1] == 12 && c.wheel_rpm_out[2] == -12 && c.wheel_rpm_out[3] == 12,
-          "+0.5 rad/s -> -12 +12 -12 +12: got %d %d %d %d",
+    CHECK(c.wheel_rpm_out[0] == -13 && c.wheel_rpm_out[1] == 13 && c.wheel_rpm_out[2] == -13 && c.wheel_rpm_out[3] == 13,
+          "+0.5 rad/s -> -13 +13 -13 +13: got %d %d %d %d",
           c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
 
-    /* Reverse with rotation: linear -0.5, angular +0.5 -> left -159, right -135 */
+    /* Reverse with rotation: linear -0.5, angular +0.5 -> left -92, right -67 */
     cmd = cmd_arm(PB_MODE_MANUAL, -500, 500);
     CHECK(control_apply_command(&c, &cmd, 10, 20, &detail) == PB_ACK_OK, "apply reverse spin");
     tick_kick(&c, 20);
-    CHECK(c.wheel_rpm_out[0] == -159 && c.wheel_rpm_out[1] == -135 && c.wheel_rpm_out[2] == -159 && c.wheel_rpm_out[3] == -135,
-          "-0.5,+0.5 -> -159 -135 -159 -135: got %d %d %d %d",
+    CHECK(c.wheel_rpm_out[0] == -92 && c.wheel_rpm_out[1] == -67 && c.wheel_rpm_out[2] == -92 && c.wheel_rpm_out[3] == -67,
+          "-0.5,+0.5 -> -92 -67 -92 -67: got %d %d %d %d",
           c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
 
     /* Lower limits: linear -5000/-1500 boundary, angular +3000/+2000, pitch/roll boundary 3000 */
@@ -857,21 +857,29 @@ static void test_arm_clamps_kinematics_and_suspension(void)
     CHECK(approx(c.susp_target_mm[0], 20.0f, 1e-4f) && approx(c.susp_target_mm[1], 120.0f, 1e-4f),
           "inclusive boundaries 20/120: %.2f %.2f", c.susp_target_mm[0], c.susp_target_mm[1]);
     tick_kick(&c, 25);
-    /* linear -1.5, angular +2.0: vL=-1.66 -> -487.75 -> -488; vR=-1.34 -> -393.72 -> -394 */
-    CHECK(c.wheel_rpm_out[0] == -488 && c.wheel_rpm_out[1] == -394 && c.wheel_rpm_out[2] == -488 && c.wheel_rpm_out[3] == -394,
+    /* linear -1.5, angular +2.0: vL=-1.82 -> -289.66 -> -290; vR=-1.18 -> -187.80 -> -188 */
+    CHECK(c.wheel_rpm_out[0] == -290 && c.wheel_rpm_out[1] == -188 && c.wheel_rpm_out[2] == -290 && c.wheel_rpm_out[3] == -188,
           "angular 2.0 reverse rpm: %d %d %d %d", c.wheel_rpm_out[0], c.wheel_rpm_out[1], c.wheel_rpm_out[2], c.wheel_rpm_out[3]);
 
     /* Exact unbounded values through the pure kinematics function */
     float rpm[4];
     control_diff_kinematics(0.5f, 0.0f, CTRL_WHEEL_RADIUS_M, CTRL_TRACK_WIDTH_M, rpm);
-    CHECK(approx(rpm[0], 146.91225f, 0.01f) && approx(rpm[1], 146.91225f, 0.01f) &&
-          approx(rpm[2], 146.91225f, 0.01f) && approx(rpm[3], 146.91225f, 0.01f), "pure kinematics forward %.4f", rpm[0]);
+    CHECK(approx(rpm[0], 79.57747f, 0.01f) && approx(rpm[1], 79.57747f, 0.01f) &&
+          approx(rpm[2], 79.57747f, 0.01f) && approx(rpm[3], 79.57747f, 0.01f), "pure kinematics forward %.4f", rpm[0]);
     control_diff_kinematics(0.75f, 0.5f, CTRL_WHEEL_RADIUS_M, CTRL_TRACK_WIDTH_M, rpm);
-    CHECK(approx(rpm[0], 208.6154f, 0.01f) && approx(rpm[2], 208.6154f, 0.01f) &&
-          approx(rpm[1], 232.1216f, 0.01f) && approx(rpm[3], 232.1216f, 0.01f),
+    CHECK(approx(rpm[0], 106.6338f, 0.01f) && approx(rpm[2], 106.6338f, 0.01f) &&
+          approx(rpm[1], 132.0986f, 0.01f) && approx(rpm[3], 132.0986f, 0.01f),
           "pure kinematics 0.75/0.5: %.4f %.4f %.4f %.4f", rpm[0], rpm[1], rpm[2], rpm[3]);
     control_diff_kinematics(0.0f, 0.5f, CTRL_WHEEL_RADIUS_M, CTRL_TRACK_WIDTH_M, rpm);
-    CHECK(approx(rpm[0], -11.7530f, 0.01f) && approx(rpm[1], 11.7530f, 0.01f), "pure kinematics spin %.4f %.4f", rpm[0], rpm[1]);
+    CHECK(approx(rpm[0], -12.7324f, 0.01f) && approx(rpm[1], 12.7324f, 0.01f), "pure kinematics spin %.4f %.4f", rpm[0], rpm[1]);
+
+    /* New geometry constants: radius 60 mm, track 320 mm, wheelbase 360 mm,
+     * suspension travel 20..120 mm with 70 mm mid-stroke. */
+    CHECK(approx(CTRL_WHEEL_RADIUS_M, 0.060f, 1e-6f) && approx(CTRL_TRACK_WIDTH_M, 0.320f, 1e-6f) &&
+          approx(CTRL_WHEELBASE_M, 0.360f, 1e-6f), "geometry constants r=%.3f track=%.3f wheelbase=%.3f",
+          CTRL_WHEEL_RADIUS_M, CTRL_TRACK_WIDTH_M, CTRL_WHEELBASE_M);
+    CHECK(approx(CTRL_SUSP_MIN_MM, 20.0f, 1e-4f) && approx(CTRL_SUSP_MAX_MM, 120.0f, 1e-4f) &&
+          approx(CTRL_SUSP_HOLD_DEFAULT_MM, 70.0f, 1e-4f), "suspension 20..120, mid 70");
 }
 
 static void test_estop_priority(void)
@@ -881,7 +889,7 @@ static void test_estop_priority(void)
     pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm");
     tick_kick(&c, 0);
-    CHECK(c.wheel_rpm_out[0] == 147, "moving before estop");
+    CHECK(c.wheel_rpm_out[0] == 80, "moving before estop");
 
     /* ESTOP wins even when sent with arm + clear_estop + clear_faults + motion. */
     pb_command_t estop = cmd_arm(PB_MODE_ESTOP, 500, 500);
@@ -929,7 +937,7 @@ static void test_estop_priority(void)
     st = control_apply_command(&c, &rearm, 6, 25, &detail);
     CHECK(st == PB_ACK_OK && c.armed, "re-arm after estop cleared");
     tick_kick(&c, 25);
-    CHECK(c.wheel_rpm_out[0] == 147, "motion resumes after re-arm");
+    CHECK(c.wheel_rpm_out[0] == 80, "motion resumes after re-arm");
 
     /* clear_estop + arm in a single COMMAND also recovers. */
     st = control_apply_command(&c, &estop, 7, 30, &detail);
@@ -939,7 +947,7 @@ static void test_estop_priority(void)
     st = control_apply_command(&c, &cmd, 8, 35, &detail);
     CHECK(st == PB_ACK_OK && !c.estop_latched && c.armed && c.mode == CTRL_MODE_AUTO, "clear_estop+arm same command");
     tick_kick(&c, 35);
-    CHECK(c.wheel_rpm_out[0] == 147, "motion after clear_estop+arm");
+    CHECK(c.wheel_rpm_out[0] == 80, "motion after clear_estop+arm");
 }
 
 static void test_link_timeout_and_rearm(void)
@@ -949,14 +957,14 @@ static void test_link_timeout_and_rearm(void)
     pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm at t=0");
     tick_kick(&c, 0);
-    CHECK(c.wheel_rpm_out[0] == 147 && c.armed, "driving at t=0");
+    CHECK(c.wheel_rpm_out[0] == 80 && c.armed, "driving at t=0");
 
     uint32_t t = 0;
     for (int i = 0; i < 100; ++i) { /* t = 5 .. 500 ms */
         t += 5;
         tick_kick(&c, t);
     }
-    CHECK(t == 500 && c.armed && c.wheel_rpm_out[0] == 147 && !(c.fault_flags & CTRL_FAULT_LINK_TIMEOUT),
+    CHECK(t == 500 && c.armed && c.wheel_rpm_out[0] == 80 && !(c.fault_flags & CTRL_FAULT_LINK_TIMEOUT),
           "at exactly 500 ms (not >500) still armed, fault=0x%02X", c.fault_flags);
     t = 505;
     tick_kick(&c, t);
@@ -1003,7 +1011,7 @@ static void test_link_timeout_and_rearm(void)
     CHECK(st == PB_ACK_OK && detail == 0 && c.armed && c.mode == CTRL_MODE_AUTO && c.fault_flags == 0,
           "re-armed by clear_faults+arm (st=%u fault=0x%02X)", (unsigned)st, c.fault_flags);
     tick_kick(&c, 815);
-    CHECK(c.wheel_rpm_out[0] == 147, "motion resumes after re-arm");
+    CHECK(c.wheel_rpm_out[0] == 80, "motion resumes after re-arm");
 
     /* A second timeout after a fresh COMMAND is detected again (timer restarted). */
     tick_kick(&c, 815 + 501);
@@ -1014,7 +1022,7 @@ static void test_link_timeout_and_rearm(void)
     st = control_apply_command(&c, &cmd, 5, 1400, &detail);
     CHECK(st == PB_ACK_OK && c.armed && c.fault_flags == 0, "clear_faults+arm after second timeout");
     tick_kick(&c, 1400);
-    CHECK(c.wheel_rpm_out[0] == 147, "driving again");
+    CHECK(c.wheel_rpm_out[0] == 80, "driving again");
 
     /* If motion had been unarmed at t0, timeout still zeroes targets; re-arm required. */
     ctrl_state_t c2 = make_ctrl(0);
@@ -1026,7 +1034,7 @@ static void test_link_timeout_and_rearm(void)
     control_set_suspension_feedback(&c2, h, true);
     CHECK(control_apply_command(&c2, &cmd, 6, t0, &detail) == PB_ACK_OK, "arm c2");
     tick_kick(&c2, t0);
-    CHECK(c2.wheel_rpm_out[0] == 147, "c2 driving");
+    CHECK(c2.wheel_rpm_out[0] == 80, "c2 driving");
     tick_kick(&c2, t0 + 501);
     CHECK(!c2.armed && c2.mode == CTRL_MODE_IDLE && c2.wheel_rpm_out[0] == 0, "c2 timeout after 501 ms");
     /* No COMMAND at all before ever receiving one: no link timeout. */
@@ -1060,7 +1068,7 @@ static void test_environment_and_tilt_faults(void)
     pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm");
     tick_kick(&c, 0);
-    CHECK(c.wheel_rpm_out[0] == 147, "driving");
+    CHECK(c.wheel_rpm_out[0] == 80, "driving");
     control_set_environment(&c, 75.0f, true, 50.0f, 50.0f, true, 11800u, true);
     tick_kick(&c, 5);
     CHECK(!c.armed && c.mode == CTRL_MODE_IDLE && c.wheel_rpm_out[0] == 0, "overtemp trips safe stop");
@@ -1124,7 +1132,7 @@ static void test_environment_and_tilt_faults(void)
     cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&ti, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm tilt case");
     tick_kick(&ti, 0);
-    CHECK(ti.wheel_rpm_out[0] == 147, "tilt case driving");
+    CHECK(ti.wheel_rpm_out[0] == 80, "tilt case driving");
     /* Nose-up 40 deg: ax = sin40, az = cos40 (body X forward, Z up) */
     control_set_imu(&ti, 0.64278761f, 0.0f, 0.76604444f, 0.0f, 0.0f, 0.0f, true);
     uint32_t t = 0;
@@ -1175,7 +1183,7 @@ static void test_environment_and_tilt_faults(void)
     st = control_apply_command(&im, &cmd, 3, 15, &detail);
     CHECK(st == PB_ACK_OK && im.armed && im.fault_flags == 0, "IMU valid + clear_faults + arm recovers");
     tick_kick(&im, 15);
-    CHECK(im.wheel_rpm_out[0] == 147, "motion after IMU recovery");
+    CHECK(im.wheel_rpm_out[0] == 80, "motion after IMU recovery");
 
     /* ---- battery low: warning event only, no fault bit, no arm block, hysteresis ---- */
     ctrl_state_t b = make_ctrl(0);
@@ -1188,7 +1196,7 @@ static void test_environment_and_tilt_faults(void)
     st = control_apply_command(&b, &cmd, 2, 5, &detail);
     CHECK(st == PB_ACK_OK && b.armed, "battery low does not block arming");
     tick_kick(&b, 5);
-    CHECK(b.wheel_rpm_out[0] == 147, "still drives on low battery warning");
+    CHECK(b.wheel_rpm_out[0] == 80, "still drives on low battery warning");
     tick_kick(&b, 10);
     CHECK(!pop_event_of_code(&b, PB_EVT_BATTERY_LOW, &ev), "no repeat event while latched low");
     control_set_environment(&b, 25.0f, true, 50.0f, 50.0f, true, 10600u, true);
@@ -1205,7 +1213,7 @@ static void test_watchdog_timeout_recovery(void)
     pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
     CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm at t=0");
     tick_kick(&c, 0);
-    CHECK(c.wheel_rpm_out[0] == 147, "driving");
+    CHECK(c.wheel_rpm_out[0] == 80, "driving");
 
     /* Normal operation with regular kicks and commands: no trip for 300 ms. */
     uint32_t t = 0;
@@ -1245,7 +1253,7 @@ static void test_watchdog_timeout_recovery(void)
     st = control_apply_command(&c, &cmd, 202, t + 10, &detail);
     CHECK(st == PB_ACK_OK && detail == 0 && c.armed && c.fault_flags == 0, "clear_faults + arm recovers from watchdog");
     tick_kick(&c, t + 10);
-    CHECK(c.wheel_rpm_out[0] == 147, "motion resumes after watchdog recovery");
+    CHECK(c.wheel_rpm_out[0] == 80, "motion resumes after watchdog recovery");
 }
 
 static void test_suspension_feedback_invalid(void)
@@ -1263,7 +1271,7 @@ static void test_suspension_feedback_invalid(void)
     for (int i = 0; i < 4; ++i) {
         CHECK(c.susp_pwm[i] == 0, "susp pwm %d neutral when feedback invalid", i);
     }
-    CHECK(c.wheel_rpm_out[0] == 147 && c.wheel_rpm_out[1] == 147, "wheel drive unaffected (147 rpm)");
+    CHECK(c.wheel_rpm_out[0] == 80 && c.wheel_rpm_out[1] == 80, "wheel drive unaffected (80 rpm)");
     /* Restore valid feedback + clear_faults: PID becomes active again. */
     control_set_suspension_feedback(&c, h, true);
     cmd.command_flags = PB_CMD_FLAG_ARM | PB_CMD_FLAG_CLEAR_FAULTS;
@@ -1272,6 +1280,189 @@ static void test_suspension_feedback_invalid(void)
     CHECK(c.fault_flags == 0, "faults cleared (0x%02X)", c.fault_flags);
     CHECK(c.susp_pwm[0] > 0, "FL PID drives up toward 80 mm: pwm=%d", (int)c.susp_pwm[0]);
     CHECK(c.susp_pwm[1] == 0, "FR on target 60 mm -> pwm=%d", (int)c.susp_pwm[1]);
+}
+
+static void test_attitude_loop_default_off(void)
+{
+    ctrl_state_t c = make_ctrl(0);
+    CHECK(!c.attitude_loop_enabled, "attitude outer loop default OFF");
+    pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
+    cmd.pitch_cdeg = 1000;
+    cmd.roll_cdeg = 1500;
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    uint8_t detail = 0;
+    CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm with attitude loop off");
+    tick_kick(&c, 0);
+    CHECK(c.pitch_trim_deg == 0.0f && c.roll_trim_deg == 0.0f &&
+          c.pitch_pid.integral == 0.0f && c.roll_pid.integral == 0.0f,
+          "disabled outer loop stays reset and does not run");
+    for (int i = 0; i < 4; ++i) {
+        CHECK(approx(c.susp_eff_target_mm[i], 70.0f, 1e-4f), "off: corner %d target unchanged %.2f",
+              i, c.susp_eff_target_mm[i]);
+    }
+    CHECK(c.wheel_rpm_out[0] == 80, "wheel output still active while outer loop off");
+}
+
+static void test_combined_allocation(void)
+{
+    for (int pitch = -1; pitch <= 1; pitch += 2) {
+        for (int roll = -1; roll <= 1; roll += 2) {
+            ctrl_state_t c = make_ctrl(0);
+            control_attitude_loop_set_enabled(&c, true);
+            pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+            uint8_t detail = 0;
+            cmd.pitch_cdeg = pitch * 1200;
+            cmd.roll_cdeg = roll * 1000;
+            for (int i = 0; i < 4; ++i) cmd.suspension_dmm[i] = 700;
+            CHECK(control_apply_command(&c,&cmd,1,0,&detail)==PB_ACK_OK,"combined command");
+            tick_kick(&c,0);
+            const float *h = c.susp_eff_target_mm;
+            float p = pitch * (h[0] + h[1] - h[2] - h[3]) * .25f;
+            float r = roll * (h[0] - h[1] + h[2] - h[3]) * .25f;
+            CHECK(approx(p+r,50.0f,.001f),"full travel use");
+            CHECK(approx(p,29.55f,.08f) && approx(r,20.45f,.08f),"limited p %.3f r %.3f",p,r);
+            CHECK(approx(h[0]+h[3],140.0f,.001f) && approx(h[1]+h[2],140.0f,.001f),"coplanar targets");
+            CHECK(c.pitch_pid.integral==0.0f && c.roll_pid.integral==0.0f,"combined antiwindup");
+        }
+    }
+}
+
+static void test_attitude_loop_mixing_limit_and_reset(void)
+{
+    uint8_t detail = 0;
+
+    /* Positive pitch target error (nose up): front corners raised, rear lowered. */
+    ctrl_state_t c = make_ctrl(0);
+    control_attitude_loop_set_enabled(&c, true);
+    CHECK(c.attitude_loop_enabled, "enabled via API");
+    pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+    cmd.pitch_cdeg = 500; /* +5.0 deg target */
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm outer loop pitch case");
+    tick_kick(&c, 0);
+    CHECK(c.pitch_trim_deg > 0.0f && approx(c.roll_trim_deg, 0.0f, 1e-4f),
+          "pitch + target -> positive trim=%.3f roll=%.3f", c.pitch_trim_deg, c.roll_trim_deg);
+    CHECK(c.susp_eff_target_mm[0] > 70.0f && c.susp_eff_target_mm[1] > 70.0f &&
+          c.susp_eff_target_mm[2] < 70.0f && c.susp_eff_target_mm[3] < 70.0f,
+          "front up / rear down: %.2f %.2f %.2f %.2f", c.susp_eff_target_mm[0],
+          c.susp_eff_target_mm[1], c.susp_eff_target_mm[2], c.susp_eff_target_mm[3]);
+    CHECK(approx(c.susp_eff_target_mm[0], c.susp_eff_target_mm[1], 1e-4f) &&
+          approx(c.susp_eff_target_mm[2], c.susp_eff_target_mm[3], 1e-4f),
+          "pitch error affects front/rear symmetrically");
+    for (int i = 0; i < 4; ++i) {
+        CHECK(c.susp_eff_target_mm[i] >= CTRL_SUSP_MIN_MM &&
+              c.susp_eff_target_mm[i] <= CTRL_SUSP_MAX_MM, "eff target in 20..120");
+    }
+
+    /* Measured nose-up with zero target: trim negative, front lower than rear. */
+    ctrl_state_t up = make_ctrl(0);
+    control_set_imu(&up, 0.17364818f, 0.0f, 0.98480775f, 0.0f, 0.0f, 0.0f, true);
+    control_attitude_loop_set_enabled(&up, true);
+    cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    CHECK(control_apply_command(&up, &cmd, 2, 0, &detail) == PB_ACK_OK, "arm nose-up case");
+    tick_kick(&up, 0);
+    CHECK(up.att.pitch_deg > 9.0f && up.pitch_trim_deg < 0.0f,
+          "nose-up measured -> negative trim (pitch=%.2f trim=%.2f)", up.att.pitch_deg, up.pitch_trim_deg);
+    CHECK(up.susp_eff_target_mm[0] < 70.0f && up.susp_eff_target_mm[1] < 70.0f &&
+          up.susp_eff_target_mm[2] > 70.0f && up.susp_eff_target_mm[3] > 70.0f,
+          "nose-up error lowers front / raises rear");
+    CHECK(up.susp_pwm[0] < 0 && up.susp_pwm[2] > 0,
+          "inner PIDs follow corrected targets: FL=%d RL=%d", (int)up.susp_pwm[0], (int)up.susp_pwm[2]);
+
+    /* Positive roll (left high, ay > 0): left corners lowered, right raised. */
+    ctrl_state_t lh = make_ctrl(0);
+    control_set_imu(&lh, 0.0f, 0.17364818f, 0.98480775f, 0.0f, 0.0f, 0.0f, true);
+    control_attitude_loop_set_enabled(&lh, true);
+    cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    CHECK(control_apply_command(&lh, &cmd, 3, 0, &detail) == PB_ACK_OK, "arm left-high case");
+    tick_kick(&lh, 0);
+    CHECK(lh.att.roll_deg > 9.0f && lh.roll_trim_deg < 0.0f,
+          "left-high measured -> negative roll trim (roll=%.2f trim=%.2f)", lh.att.roll_deg, lh.roll_trim_deg);
+    CHECK(lh.susp_eff_target_mm[0] < 70.0f && lh.susp_eff_target_mm[2] < 70.0f &&
+          lh.susp_eff_target_mm[1] > 70.0f && lh.susp_eff_target_mm[3] > 70.0f,
+          "left-high error lowers left / raises right: %.2f %.2f %.2f %.2f",
+          lh.susp_eff_target_mm[0], lh.susp_eff_target_mm[1],
+          lh.susp_eff_target_mm[2], lh.susp_eff_target_mm[3]);
+
+    /* Saturation + conditional-integration anti-windup on the outer PID. */
+    ctrl_state_t sat = make_ctrl(0);
+    control_attitude_loop_set_enabled(&sat, true);
+    cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+    cmd.pitch_cdeg = 3000; /* +30 deg -> P alone saturates +15 deg trim */
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    CHECK(control_apply_command(&sat, &cmd, 4, 0, &detail) == PB_ACK_OK, "arm saturation case");
+    for (int k = 0; k < 50; ++k) { /* 250 ms sustained saturation */
+        tick_kick(&sat, (uint32_t)k * 5u);
+        CHECK(sat.susp_eff_target_mm[0] >= CTRL_SUSP_MIN_MM &&
+              sat.susp_eff_target_mm[0] <= CTRL_SUSP_MAX_MM &&
+              sat.susp_eff_target_mm[2] >= CTRL_SUSP_MIN_MM &&
+              sat.susp_eff_target_mm[2] <= CTRL_SUSP_MAX_MM, "effective targets clamped in travel");
+    }
+    CHECK(approx(sat.pitch_trim_deg, CTRL_ATTITUDE_TRIM_LIMIT_DEG, 1e-3f),
+          "outer PID output clamped to +15 deg (got %.4f)", sat.pitch_trim_deg);
+    CHECK(pb_fabsf(sat.pitch_pid.integral) < 1e-4f,
+          "conditional integration prevents outer wind-up (I=%.5f)", sat.pitch_pid.integral);
+    CHECK(sat.susp_eff_target_mm[0] > 90.0f && sat.susp_eff_target_mm[2] < 50.0f,
+          "clamped trim maps to front/rear target offsets %.2f / %.2f",
+          sat.susp_eff_target_mm[0], sat.susp_eff_target_mm[2]);
+    /* Remove error: integral is zero so output releases immediately. */
+    cmd.pitch_cdeg = 0;
+    CHECK(control_apply_command(&sat, &cmd, 5, 250, &detail) == PB_ACK_OK, "clear pitch target");
+    tick_kick(&sat, 250);
+    CHECK(pb_fabsf(sat.pitch_trim_deg) < 1e-3f, "outer output releases immediately (trim=%.4f)",
+          sat.pitch_trim_deg);
+    for (int i = 0; i < 4; ++i) {
+        CHECK(approx(sat.susp_eff_target_mm[i], 70.0f, 1e-3f), "eff target returns to 70 mm");
+    }
+
+    /* Integral builds when unsaturated; feedback failure resets outer state
+     * and keeps the fail-safe neutral PWM. Disabling also clears the state. */
+    ctrl_state_t rst = make_ctrl(0);
+    control_attitude_loop_set_enabled(&rst, true);
+    cmd = cmd_arm(PB_MODE_MANUAL, 0, 0);
+    cmd.pitch_cdeg = 500;
+    for (int i = 0; i < 4; ++i) {
+        cmd.suspension_dmm[i] = 700;
+    }
+    CHECK(control_apply_command(&rst, &cmd, 6, 0, &detail) == PB_ACK_OK, "arm reset case");
+    tick_kick(&rst, 0);
+    CHECK(rst.pitch_pid.integral > 0.0f && rst.pitch_pid.integral < 0.01f,
+          "unsaturated outer integral builds: I=%.5f", rst.pitch_pid.integral);
+    const float h_ok[4] = {70.0f, 70.0f, 70.0f, 70.0f};
+    control_set_suspension_feedback(&rst, h_ok, false);
+    tick_kick(&rst, 5);
+    CHECK(rst.pitch_trim_deg == 0.0f && rst.roll_trim_deg == 0.0f &&
+          rst.pitch_pid.integral == 0.0f && rst.roll_pid.integral == 0.0f &&
+          !rst.pitch_pid.has_prev && !rst.roll_pid.has_prev,
+          "feedback failure resets outer PID state");
+    for (int i = 0; i < 4; ++i) {
+        CHECK(rst.susp_pwm[i] == 0 && rst.susp_eff_target_mm[i] == 0.0f,
+              "feedback failure leaves corner %d neutral", i);
+    }
+    control_set_suspension_feedback(&rst, h_ok, true);
+    cmd.command_flags = PB_CMD_FLAG_ARM | PB_CMD_FLAG_CLEAR_FAULTS;
+    CHECK(control_apply_command(&rst, &cmd, 7, 10, &detail) == PB_ACK_OK, "recover feedback");
+    tick_kick(&rst, 10);
+    CHECK(rst.pitch_trim_deg > 0.0f && rst.pitch_pid.integral > 0.0f &&
+          rst.susp_pwm[0] > 0 && rst.susp_pwm[2] < 0,
+          "outer loop resumes cleanly after recovery: trim=%.3f FL=%d RL=%d",
+          rst.pitch_trim_deg, (int)rst.susp_pwm[0], (int)rst.susp_pwm[2]);
+    control_attitude_loop_set_enabled(&rst, false);
+    CHECK(!rst.attitude_loop_enabled && rst.pitch_trim_deg == 0.0f &&
+          rst.roll_trim_deg == 0.0f && rst.pitch_pid.integral == 0.0f,
+          "disabling outer loop resets trim and integral");
 }
 
 /* ========================================================================== */
@@ -1703,6 +1894,9 @@ int main(int argc, char **argv)
     RUN_CASE(test_environment_and_tilt_faults);
     RUN_CASE(test_watchdog_timeout_recovery);
     RUN_CASE(test_suspension_feedback_invalid);
+    RUN_CASE(test_combined_allocation);
+    RUN_CASE(test_attitude_loop_default_off);
+    RUN_CASE(test_attitude_loop_mixing_limit_and_reset);
     RUN_CASE(test_complementary_filter);
     RUN_CASE(test_pid_clamp_antiwindup_convergence);
     RUN_CASE(test_telemetry_conversion);

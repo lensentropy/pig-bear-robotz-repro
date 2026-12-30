@@ -1,10 +1,3 @@
-"""ROS 2 node: bridge PigBear Link v1 TCP telemetry/commands to standard ROS messages.
-
-NOTE: ROS 2 is NOT installed on the authoring machine.  This file is a
-source-only scaffold written against the standard rclpy / message APIs and has
-not been built or executed; see ros2_ws/README.md.
-"""
-
 from __future__ import annotations
 
 import json

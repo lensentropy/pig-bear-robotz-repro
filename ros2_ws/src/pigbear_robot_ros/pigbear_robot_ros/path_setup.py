@@ -1,11 +1,3 @@
-"""Locate the repository's pure-Python protocol and navigation modules.
-
-When this package is built from the source tree (or with ``--symlink-install``)
-the repository root is found by walking up from this file.  If the package was
-copied elsewhere, set ``PYTHONPATH`` to contain the repository's ``protocol``
-and ``host`` directories (see ros2_ws/README.md).
-"""
-
 from __future__ import annotations
 
 import sys

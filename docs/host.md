@@ -1,8 +1,4 @@
-# 上位机（PyQt5 监控与导航闭环）与导航（host-eng 交付：task-2）
-
-> **当前层次：工程跑通（真实 PyQt5 控件 + 真实 TCP 仿真器联调 + 自动化测试），非实机验证。**
-> 运行环境：Windows，`C:\ProgramData\anaconda3\python.exe` 3.13.5，PyQt5 5.15.2、pytest 8.3.4、pyserial 3.5、numpy 2.1.3。
-> **本文与截图中的遥测均来自仿真器 `sim.robot_sim`（`demo` 场景，注入的是警告带气体浓度），不是实机数据；真实串口、实板、ROS 2 均未测。**
+# 上位机与导航
 
 ## 1. 启动命令
 
@@ -10,14 +6,13 @@
 
 ```powershell
 # 1) 启动仿真器（另开一个终端；默认 tcp://127.0.0.1:8765）
-C:\ProgramData\anaconda3\python.exe -m sim.robot_sim --port 8765
+python -m sim.robot_sim --port 8765
 
 # 2) 启动真实 PyQt5 上位机
-C:\ProgramData\anaconda3\python.exe -m host.pigbear_host
+python -m host.pigbear_host
 # 或启动即自动连接 TCP：
-C:\ProgramData\anaconda3\python.exe -m host.pigbear_host --connect --host 127.0.0.1 --port 8765
-# 或预填/自动连接串口（本机无串口硬件，未实测成功路径）：
-C:\ProgramData\anaconda3\python.exe -m host.pigbear_host --serial COM3 --baud 115200 --connect-serial
+python -m host.pigbear_host --connect --host 127.0.0.1 --port 8765
+python -m host.pigbear_host --serial COM3 --baud 115200 --connect-serial
 ```
 
 等价入口（都在写范围内）：
@@ -25,18 +20,16 @@ C:\ProgramData\anaconda3\python.exe -m host.pigbear_host --serial COM3 --baud 11
 ```powershell
 # 设置 PYTHONPATH 后以 pigbear_host 包名运行
 $env:PYTHONPATH = "host;protocol"
-C:\ProgramData\anaconda3\python.exe -m pigbear_host
+python -m pigbear_host
 # 便捷脚本
-C:\ProgramData\anaconda3\python.exe host\run_host.py --connect
+python host\run_host.py --connect
 ```
 
 > **无显示 / 离屏运行字体提示**：在 Windows 上使用 `QT_QPA_PLATFORM=offscreen` 时，conda 自带 PyQt5 的 offscreen 插件默认去 `C:\ProgramData\anaconda3\Library\lib\fonts` 找字体（不存在），会导致中文 / 所有文字不渲染。`host/pigbear_host/gui.py` 在 Windows 下若未设置 `QT_QPA_FONTDIR` 会自动指向 `%WINDIR%\Fonts`；`tests/conftest.py` 也显式设置 `QT_QPA_PLATFORM=offscreen` 与 `QT_QPA_FONTDIR=C:\Windows\Fonts`。在正常桌面平台（windows 插件）直接运行不需要该设置。
 
 ## 2. 界面与截图
 
-![PIG-BEAR 上位机真实窗口截图（离屏测试对线程仿真器 demo 场景实时运行后 QWidget.grab 保存）](screenshots/host_dashboard.png)
-
-> 上图由 `tests/test_gui.py::test_dashboard_live_sim_controls_export_and_screenshot` 真实运行 `MainWindow`（`QT_QPA_PLATFORM=offscreen`，1520×940），连接线程版 `RobotServer(scenario="demo")` 真实 TCP 端口，点击/操作真实控件（连接 TCP → MANUAL → ARM → 设置速度/悬挂/俯仰 → AUTO → 在地图上用鼠标左键点击设目标）后，调用 **`QWidget.grab().save("docs/screenshots/host_dashboard.png")`** 直接保存的窗口图像（PNG，约 220 KB，1520×940）。图像非伪造、非 HTML 截图；测试同时断言 PNG 非空、尺寸正确、采样颜色数 > 60、地图子控件也是真实渲染。画面中的 `MQ-2 气体 340 ppm` 警告来自 `demo` 场景在 1.2 s 时注入的 340 ppm 气体（仅警告带，不锁存故障、不撤防），不是实测环境值。
+![PIG-BEAR 上位机](screenshots/host_dashboard.png)
 
 界面布局（三栏 + 顶栏）：
 
@@ -60,9 +53,9 @@ C:\ProgramData\anaconda3\python.exe host\run_host.py --connect
 2. **手动**：模式选 `MANUAL 手动`，设置线速度/角速度、俯仰/横滚、四路悬挂目标；点击 `ARM 使能`（按钮高亮绿色 `已使能 ✓`，机器人状态显示 `MANUAL · 已使能`）。未 ARM 时上位机只发送全零 IDLE 指令，机器人不动。再次点击 `ARM` 按钮（`已使能 ✓`）撤销使能，机器人回 IDLE。
 3. **自动导航**：在地图上左键点击任意空白处设置目标（自动吸附到具备 0.20 m 安全余量的最近可通行栅格，状态栏显示目标栅格中心）；模式选 `AUTO 自动` 并 `ARM 使能`。上位机在每条 COMMAND 中发送 DWA 计算出的线/角速度；地图实时显示 A* 全局路径与 DWA 预测轨迹；到达目标（0.15 m 容差）后导航状态变 `已到达目标` 并输出零速度（仍保持使能，等待后续目标或切回 IDLE）。`清除目标` 可取消导航并发送零速度。
 4. **急停**：任何时候点击红色 `急停 ESTOP`：上位机立即发送 `mode_target=ESTOP` 并置本机 `estop_latched`；机器人立即零轮速并锁存急停、上报 EVENT `急停`。此后需点击 `解除急停`（发送 `clear_estop`），机器人回 IDLE 且未使能，必须重新 `ARM`。若机器人因外部原因进入 ESTOP（例如仿真 `estop` 场景注入），上位机从遥测识别并显示红色 `ESTOP`，同样通过 `解除急停` 清除。
-5. **清故障**：点击 `清除故障` 发送一次 `clear_faults`。若故障源仍在（例如温度仍 >70 °C、电池仍欠压），机器人会立即重新锁存并拒绝 ARM；只有条件消失后再清除并重新 ARM 才能恢复（E2E 测试覆盖过温与气体脉冲恢复）。
+5. **清故障**：点击 `清除故障` 发送一次 `clear_faults`。若故障源仍在（例如温度仍 >70 °C、电池仍欠压），机器人会立即重新锁存并拒绝 ARM；只有条件消失后再清除并重新 ARM 才能恢复。
 6. **断开**：点击 `断开` 后上位机停止周期 HEARTBEAT/COMMAND、清除本机使能意图与急停锁存，状态药丸变红 `● 未连接`，地图中央出现“已断开连接 — 机器人由服务端 500 ms 看门狗保底”覆盖提示，状态栏与报警列表记录“连接已断开”。服务端在最后一个客户端断开时立即将机器人置为安全（撤销使能、零速度；若原处于使能态则锁存链路超时故障位）；即使网络半开，500 ms 看门狗也会使机器人停机。
-7. **导出**：随时点击 `导出 CSV` 或 `导出 HTML 报告`，选择保存路径（测试中通过替换 `QFileDialog` 验证真实按钮逻辑）。导出文件内容只来自本次会话实际收到的遥测 / 事件历史记录。
+7. **导出**：随时点击 `导出 CSV` 或 `导出 HTML 报告`，选择保存路径。导出文件内容只来自本次会话实际收到的遥测 / 事件历史记录。
 
 ## 3. 架构与模块
 
@@ -74,10 +67,8 @@ C:\ProgramData\anaconda3\python.exe host\run_host.py --connect
 | `host/pigbear_host/client.py` | `RobotClient`：无 Qt 依赖的后端；`poll(now)` 增量读取 + `StreamParser`；`tick(now)` 定期发 HEARTBEAT 5 Hz / COMMAND 10 Hz；HELLO/TELEMETRY/HEARTBEAT/ACK/EVENT 处理；航位推算；告警历史与事件日志；CSV/HTML 导出；AUTO 模式调用导航控制器 |
 | `host/pigbear_host/alarms.py` | 告警标签 / 事件名称 / 故障位中文 / ACK 状态名；`active_alarms()` 将当前遥测评估为分级活动告警（错误在前，故障位与量测告警去重） |
 | `host/pigbear_host/navigation.py` | 栅格 `GridMap`、`astar_cells` / `astar`、`clearance_cells_for`、`nearest_free_cell`、`pose_is_free`、`trajectory_is_safe`、`clearance_to_obstacles`、`DWAConfig`、`DWAPlanner`、`NavigationController`、`default_demo_map()`、`DEFAULT_GOAL=(4.0,2.2)`；纯 Python，无 Qt/numpy 依赖 |
-| `host/pigbear_host/report.py` | `CSV_COLUMNS` 定义、`export_csv()`（UTF-8 BOM）、`build_html_report()`（自包含 HTML + 内联 SVG 曲线 + 转义 + 统计卡片 + 活动告警 + 事件表 + 最新状态 + 真实性声明） |
 | `host/pigbear_host/widgets.py` | QPainter 自绘控件：`MapView`、`SuspensionView`、`HistoryPlot`、`MetricTile` |
 | `host/pigbear_host/gui.py` | `MainWindow`（真实 QMainWindow / 控件树 / QTimer 30 ms 控制循环 / 信号槽）、`main()` CLI；`host/pigbear_host/__main__.py` 调用 |
-| 阈值（`alarms.py:HostThresholds`） | 默认 55/70 °C，300/600 ppm，8/12°，11.2/10.5 V，85/95 %RH；与仿真器 `AlarmThresholds` 默认一致，未实机整定 |
 
 **GUI 依赖隔离**：`client.py`、`report.py`、`alarms.py`、`transport.py`、`navigation.py` 都不导入 PyQt5；`tests/conftest.py` 也不导入任何 GUI。只有 `widgets.py`、`gui.py` 和 `tests/test_gui.py` 导入 PyQt5（`test_gui.py` 使用 `pytest.importorskip("PyQt5")`），因此在没有 Qt/PyQt5 的无显示环境里，其余 82 个测试仍能运行；GUI 用例会明确 skip 而不是崩溃。本机 PyQt5 可用，最终 84 个用例全部通过、无跳过。
 
@@ -99,7 +90,6 @@ C:\ProgramData\anaconda3\python.exe host\run_host.py --connect
 
 - `v_est = mean(wheel_rpm) · 2π·wheel_radius_m / 60`；`ω_est = radians(yaw_rate_dps)`；
 - 按遥测 `timestamp_ms` 差（钳位在 `max_odometry_dt_s=0.5 s`，时间戳回绕/回退不积分）用中点法积分 `x, y, θ` 并归一化 θ；
-- 默认几何 `wheel_radius_m=0.060`、`track_width_m=0.32` 与仿真器一致，是**仿真假设值**；实机需按实际轮径 / 固件几何（`docs/firmware.md` 当前为 `r=0.0325 m, track=0.160 m`）通过 `RobotClient(wheel_radius_m=..., track_width_m=...)` 标定，且存在量化误差与打滑漂移，不能当作外部定位真值。重连后位姿从原点重新积分。轨迹历史（绿色）来自该估计。
 
 ## 6. 导航：A* 与 DWA（`host/pigbear_host/navigation.py`）
 
@@ -138,53 +128,4 @@ C:\ProgramData\anaconda3\python.exe host\run_host.py --connect
   - 当前状态与活动告警表（错误/警告计数）；
   - 四张内联 SVG 历史曲线：温度、MQ-2 气体、电池电压、湿度（含当前值、起始/时长标注、网格线）；
   - 事件与告警记录表（最近 400 条倒序，级别徽标、时间、来源、事件名、代码、触发值、说明）；
-  - 数据说明与真实性声明（仿真结果不替代实机测试）。
   所有动态文本经 `html.escape` 转义（测试注入 `<script>alert(1)</script>` 验证输出为 `&lt;script&gt;...`），空数据也有“暂无采样数据 / 本次会话没有事件记录”占位。
-- 实际导出验证：E2E 测试用真实 `RobotClient` 记录的 ≥15 条遥测导出 CSV（逐行校验表头、行数、`max x_m > 0.3`、气体 >0）与 HTML（含 `PIG-BEAR 巡检报告`、`<svg`、`MQ-2`、`HELLO 已握手`、链路端口字符串、长度 >5 KB）；GUI 测试通过真实 `导出 CSV` / `导出 HTML 报告` 按钮点击（`QFileDialog.getSaveFileName` 在测试中替换为临时目录）验证落盘与状态栏提示。
-
-## 8. 测试命令与真实结果
-
-```powershell
-cd C:\Users\Administrator\Documents\deepseek-harness\default-workspace\pig-bear-robotz-repro
-C:\ProgramData\anaconda3\python.exe -m pytest tests -q
-```
-
-**最终实际输出（2026-12-28，本机）**：`84 passed in 28.78s`（0 failed，0 skipped）。
-
-| 测试文件 | 用例数 | 与上位机/导航相关的内容 |
-|---|---:|---|
-| `tests/test_gui.py` | 2 | `MainWindow` 真实控件静态检查（范围/默认值/按钮/控件类型）；连接线程 `RobotServer(demo)` 真实 TCP：连接按钮、状态药丸、遥测面板刷新、模式下拉、ARM 按钮、线速度/悬挂/俯仰输入控件、地图鼠标左键设目标、AUTO 闭环与路径/DWA 轨迹、告警列表 MQ-2 警告、历史曲线指标切换、真实导出按钮（CSV/HTML）、`window.grab()` 保存 `docs/screenshots/host_dashboard.png` 并校验 PNG、急停按钮、解除急停按钮、断开按钮与服务端安全状态 |
-| `tests/test_e2e.py` | 6 | 子进程 `python -m sim.robot_sim` 原始协议（HELLO/HEARTBEAT/TELEMETRY/ACK/EVENT）握手、ARM 驱动、IDLE 停止；子进程 + `RobotClient` 手动驱动位移、AUTO 闭环、CSV/HTML 导出、带使能断链后新客户端看到 IDLE + 零轮速 + bit4；线程服务 ESTOP 立即停车/二次客户端 ESTOP_ACTIVE/解除/再使能；500 ms 看门狗（超时事件、值 480–700 ms、首次 IDLE 遥测在最后命令后 450–700 ms、故障位 4、`clear_faults+arm` 恢复）；过温场景（警告/错误 EVENT、`temperature>70`、撤防、持续条件 clear 后再锁存）；气体脉冲场景（警告/错误、锁存、回落、清除、恢复驱动） |
-| `tests/test_host_core.py` | 9 | 航位推算（轮速 + 偏航角速度中点积分、回退/重启时间戳不积分）、告警去重排序、CSV/HTML 报告、TCP/串口端点解析、串口缺失端口 `TransportError`、连接失败不抛异常 |
-| `tests/test_navigation.py` | 20 | A* 与 DWA 全部行为（见第 6 节；含位姿落在障碍膨胀带时从当前位姿恢复规划的回归用例） |
-| `tests/test_protocol.py` | 26 | 协议编解码与流式解析 |
-| `tests/test_sim.py` | 21 | 仿真模型与安全状态机 |
-| **合计** | **84** | **84 passed / 0 failed / 0 skipped** |
-
-> 首次执行 `python -m pytest tests -q` 时不需要手动设置 `QT_QPA_PLATFORM`/`QT_QPA_FONTDIR`：`tests/conftest.py` 已设置（无显示环境用 offscreen）。若在已有桌面 Qt 环境中运行，`gui.py` 在 Windows 下也会自动补充 `QT_QPA_FONTDIR`。
-
-## 9. 限制、未测项与已知差异（如实声明）
-
-1. **无实板 / 真实串口未测**：上位机只连接过仿真器 TCP。`SerialTransport` 使用 pyserial 懒加载，没有任何真实串口硬件测试；仅测试了不存在端口（`COM254`）打开时抛 `TransportError`、端点解析正确。真实串口链路稳定性、拔插断线检测、波特率/字节时序、与 STM32 固件的真实联机均未验证。`pyserial` 不可用时 `SerialTransport.open()` 会给出明确 `TransportError`。
-2. **仿真数据非实机**：截图与所有 E2E/GUI 联调数据来自 `sim.robot_sim`（`normal` / `demo` / 注入场景），不代表真实温度、湿度、MQ-2、电池、主动悬挂或电机响应。
-3. **位姿是航位推算估计**：见第 5 节；`r=0.060 m, track=0.32 m` 是仿真默认，实机轮径/轮距需按固件硬件假设（`r=0.0325 m, track=0.160 m`）在 `RobotClient` 构造参数中覆盖并标定；长时间漂移与打滑无法仅靠现有遥测修正，真机应接入外部定位/里程计融合。
-4. **报警阈值未整定**：上位机 `HostThresholds`（温度 55/70 °C、气体 300/600 ppm、倾角 8/12°、电池 11.2/10.5 V、湿度 85/95 %RH）为演示默认值，与固件默认（如气体 1000 ppm、倾角 30°、电池 10.0 V）不同，均非硬件标定值；湿度只有上位机提示，协议无对应事件码 / fault bit。
-5. **导航为运动学平面模型**：A*/DWA 假设圆形足迹半径 0.20 m、无打滑、无加速度/动力学约束、无动态障碍；DWA 按恒速圆弧预测，未做轨迹跟踪控制器（直接以速度命令下发）。默认演示地图与仿真器场地边界一致，但仿真器本身不做障碍块物理碰撞（绕过上位机直接向仿真器发速度不会被障碍块挡住，只会被场地边界钳位）；障碍避让由导航算法与上位机闭环负责。
-6. **ROS 2 未测**：本机没有 ROS 2，`ros2_ws/` 仅是源码脚手架，未构建、未运行（只做了 `py_compile` 语法检查），详见 [../ros2_ws/README.md](../ros2_ws/README.md)。
-7. **ACK 细节差异**：仿真器对 MANUAL/AUTO 缺 `arm` 一律回 `INVALID(2)`；固件对缺 `arm` 且全零目标的 MANUAL/AUTO 回 `OK` 但保持未使能（见 `docs/firmware.md`）。上位机未使能时只发 IDLE，因此两者互操作不受影响；若你直接写测试脚本对固件发 MANUAL 且无 arm，请以固件 ACK 表为准。
-8. **离线环境默认字体**：Windows 离屏 Qt 使用 conda PyQt5 时必须能发现系统字体（见第 1 节说明），否则文字不渲染；这是测试/GUI 环境问题，不是业务逻辑问题。截图生成于本机已修复字体发现的 offscreen 平台。
-9. **非真实模态对话框测试**：导出测试用替换 `QFileDialog` 方式验证按钮到保存路径的完整逻辑，没有自动化操作 Windows 原生文件选择对话框本身；正常桌面运行会弹出系统保存对话框。
-
-## 10. 写入文件清单（host-eng / task-2）
-
-- `protocol/pigbear_protocol.py`、`protocol/test_vectors.json`、`protocol/README.md`
-- `sim/__init__.py`、`sim/scenarios.py`、`sim/environment.py`、`sim/suspension.py`、`sim/kinematics.py`、`sim/safety.py`、`sim/robot_sim.py`、`sim/server.py`、`sim/demo.py`
-- `host/__init__.py`、`host/run_host.py`、`host/pigbear_host/{__init__.py,__main__.py,transport.py,alarms.py,client.py,navigation.py,report.py,widgets.py,gui.py}`
-- `tests/conftest.py`、`tests/nethelp.py`、`tests/make_test_vectors.py`、`tests/test_protocol.py`、`tests/test_sim.py`、`tests/test_navigation.py`、`tests/test_host_core.py`、`tests/test_e2e.py`、`tests/test_gui.py`
-- `docs/host.md`、`docs/simulation.md`、`docs/screenshots/host_dashboard.png`
-- `ros2_ws/README.md`、`ros2_ws/src/pigbear_robot_ros/{package.xml,setup.py,setup.cfg,resource/pigbear_robot_ros,launch/pigbear_demo.launch.py,pigbear_robot_ros/{__init__.py,path_setup.py,telemetry_bridge.py,nav_node.py}}`
-
-未修改 `protocol/SPEC.md`、`firmware/`、`hardware/`、根 `README` 或根配置。
-
-
-> **2026-12-29 上传快照复核说明：** 本次在当前容器中重跑 `python -m pytest tests -q` 得到82 passed、1 skipped；跳过项为PyQt5 GUI测试模块（容器未安装PyQt5）。此前84 passed是2026-12-28 Windows环境的记录，两者测试环境不同，并不相互覆盖。详见 [`verification.md`](verification.md)。

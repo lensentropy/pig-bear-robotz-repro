@@ -10,5 +10,5 @@
 
 boards/rev-e/** -text
 *.slx binary
-*.step -text
-*.dxf -text
+*.step binary
+*.dxf binary

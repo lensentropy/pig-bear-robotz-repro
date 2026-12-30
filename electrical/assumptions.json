@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "title": "整车动力学选型与12V电源预算",
+    "version": "1.0",
+    "scope": "18kg四轮四驱四缸主动悬架小车，15°坡道、行程20-120mm、12V标称直流母线、电源板5V双路仅带低压负载、主动力支路独立。"
+  },
+  "environment": {
+    "facility": "non_explosive_lab",
+    "explosion_proof": false
+  },
+  "vehicle": {
+    "mass_kg": 18.0,
+    "wheel_radius_m": 0.060,
+    "wheelbase_m": 0.360,
+    "track_m": 0.320,
+    "cg_height_m": 0.220,
+    "cg_longitudinal_fraction": 0.5,
+    "cg_lateral_fraction": 0.5,
+    "driven_wheels": 4,
+    "cylinders": 4,
+    "gravity_m_s2": 9.80665,
+    "air_density_kg_m3": 1.225,
+    "drag_area_m2": 0.30,
+    "rolling_resistance_coeff": 0.03,
+    "friction_coeff": 0.60
+  },
+  "requirements": {
+    "slope_deg": 15.0,
+    "max_speed_m_s": 1.2,
+    "accel_up_slope_m_s2": 0.5,
+    "accel_flat_m_s2": 1.0,
+    "design_lateral_accel_m_s2": 0.5,
+    "stroke_min_mm": 20.0,
+    "stroke_max_mm": 120.0,
+    "actuator_move_time_s": 2.0,
+    "bus_nominal_v": 12.0,
+    "bus_low_voltage_limit_v": 10.5
+  },
+  "safety_factors": {
+    "wheel_torque_margin": 1.5,
+    "actuator_force_margin": 1.5
+  },
+  "motor": {
+    "count": 4,
+    "torque_constant_nm_per_a": 0.15,
+    "back_emf_constant_v_s_per_rad": 0.15,
+    "terminal_resistance_ohm": 0.25,
+    "driver_efficiency": 0.90,
+    "driver_dropout_v": 0.20,
+    "driver_min_voltage_v": 9.0,
+    "candidate_rated_torque_nm": 2.0,
+    "candidate_rated_speed_rad_s": 30.0
+  },
+  "actuator": {
+    "count": 4,
+    "motion_ratio_wheel_per_actuator": 1.0,
+    "installation_angle_deg": 0.0,
+    "linkage_efficiency": 0.85,
+    "motor_driver_efficiency": 0.65,
+    "driver_dropout_v": 0.20,
+    "driver_min_voltage_v": 9.0,
+    "candidate_rated_force_n": 300.0,
+    "candidate_rated_speed_m_s": 0.08,
+    "holding_uses_brake": true
+  },
+  "power_5v": {
+    "voltage_v": 5.0,
+    "converter_efficiency": 0.85,
+    "converter_min_input_v": 7.5,
+    "shared_input_limit_a": 1.8,
+    "forbidden_load_classes": [
+      "traction",
+      "actuator",
+      "motor",
+      "high_power"
+    ],
+    "channels": [
+      {
+        "name": "5V_A",
+        "max_current_a": 1.5,
+        "allowed_load_class": "low_voltage",
+        "loads": [
+          {"name": "主控与通信", "current_a": 0.45, "class": "low_voltage"},
+          {"name": "状态显示", "current_a": 0.25, "class": "low_voltage"}
+        ]
+      },
+      {
+        "name": "5V_B",
+        "max_current_a": 1.5,
+        "allowed_load_class": "low_voltage",
+        "loads": [
+          {"name": "传感器", "current_a": 0.30, "class": "low_voltage"},
+          {"name": "无线与记录", "current_a": 0.25, "class": "low_voltage"}
+        ]
+      }
+    ]
+  },
+  "battery": {
+    "chemistry_assumption": "12V标称电池（铅酸或4S LiFePO4）",
+    "nominal_voltage_v": 12.0,
+    "low_voltage_cutoff_v": 10.5,
+    "capacity_ah": 5.0,
+    "max_depth_of_discharge": 0.80,
+    "energy_margin_fraction": 0.10,
+    "continuous_discharge_a": 30.0,
+    "peak_discharge_a": 60.0
+  },
+  "wiring": {
+    "copper_resistivity_ohm_mm2_per_m": 0.01724,
+    "reference_temperature_c": 20.0,
+    "branches": {
+      "main": {
+        "label": "电池至配电",
+        "cable_length_m": 0.50,
+        "cross_section_mm2": 4.0,
+        "ampacity_a": 40.0,
+        "fuse_a": 30.0,
+        "max_drop_percent": 2.0
+      },
+      "traction": {
+        "label": "主驱支路",
+        "cable_length_m": 0.60,
+        "cross_section_mm2": 2.5,
+        "ampacity_a": 30.0,
+        "fuse_a": 25.0,
+        "max_drop_percent": 3.0,
+        "min_load_voltage_v": 9.0
+      },
+      "actuator": {
+        "label": "执行器支路",
+        "cable_length_m": 0.60,
+        "cross_section_mm2": 1.0,
+        "ampacity_a": 10.0,
+        "fuse_a": 5.0,
+        "max_drop_percent": 3.0,
+        "min_load_voltage_v": 9.0
+      },
+      "logic_5v": {
+        "label": "5V电源板输入支路",
+        "cable_length_m": 0.60,
+        "cross_section_mm2": 0.75,
+        "ampacity_a": 6.0,
+        "fuse_a": 2.0,
+        "max_drop_percent": 3.0,
+        "min_load_voltage_v": 7.5
+      }
+    }
+  },
+  "mission": {
+    "segments": [
+      {
+        "name": "15°坡道加速爬行",
+        "duration_s": 30.0,
+        "speed_m_s": 0.3,
+        "slope_deg": 15.0,
+        "accel_m_s2": 0.5,
+        "actuator_strokes": 0.0
+      },
+      {
+        "name": "15°坡道匀速",
+        "duration_s": 60.0,
+        "speed_m_s": 0.3,
+        "slope_deg": 15.0,
+        "accel_m_s2": 0.0,
+        "actuator_strokes": 0.0
+      },
+      {
+        "name": "平路巡航",
+        "duration_s": 120.0,
+        "speed_m_s": 0.8,
+        "slope_deg": 0.0,
+        "accel_m_s2": 0.0,
+        "actuator_strokes": 0.0
+      },
+      {
+        "name": "原地整高（四缸同时升降）",
+        "duration_s": 20.0,
+        "speed_m_s": 0.0,
+        "slope_deg": 0.0,
+        "accel_m_s2": 0.0,
+        "actuator_strokes": 8.0
+      },
+      {
+        "name": "怠速待机",
+        "duration_s": 60.0,
+        "speed_m_s": 0.0,
+        "slope_deg": 0.0,
+        "accel_m_s2": 0.0,
+        "actuator_strokes": 0.0
+      }
+    ]
+  }
+}

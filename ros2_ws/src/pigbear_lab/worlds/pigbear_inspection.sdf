@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <world name="pigbear_inspection">
+    <physics name="default_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 6 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground">
+      <static>true</static>
+      <pose>0 0 -0.01 0 0 0</pose>
+      <link name="ground_link">
+        <collision name="ground_col">
+          <geometry><box><size>12.0 8.0 0.02</size></box></geometry>
+        </collision>
+        <visual name="ground_vis">
+          <geometry><box><size>12.0 8.0 0.02</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="corridor_wall_left">
+      <static>true</static>
+      <pose>-1.8 0.95 0.6 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry><box><size>4.4 0.1 1.2</size></box></geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry><box><size>4.4 0.1 1.2</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="corridor_wall_right">
+      <static>true</static>
+      <pose>-1.8 -0.95 0.6 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry><box><size>4.4 0.1 1.2</size></box></geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry><box><size>4.4 0.1 1.2</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="corridor_wall_end">
+      <static>true</static>
+      <pose>-4.0 0 0.6 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry><box><size>0.1 2.0 1.2</size></box></geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry><box><size>0.1 2.0 1.2</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="ramp">
+      <static>true</static>
+      <pose>1.6 -1.1 0.09956238 0 -0.1396263402 0</pose>
+      <link name="ramp_link">
+        <collision name="ramp_col">
+          <geometry><box><size>2.0 1.2 0.08</size></box></geometry>
+        </collision>
+        <visual name="ramp_vis">
+          <geometry><box><size>2.0 1.2 0.08</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="tank_1">
+      <static>true</static>
+      <pose>2.8 1.6 0.8 0 0 0</pose>
+      <link name="tank_link">
+        <collision name="tank_col">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </collision>
+        <visual name="tank_vis">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="tank_2">
+      <static>true</static>
+      <pose>4.2 0.3 0.8 0 0 0</pose>
+      <link name="tank_link">
+        <collision name="tank_col">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </collision>
+        <visual name="tank_vis">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="tank_3">
+      <static>true</static>
+      <pose>3.0 -2.0 0.8 0 0 0</pose>
+      <link name="tank_link">
+        <collision name="tank_col">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </collision>
+        <visual name="tank_vis">
+          <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
