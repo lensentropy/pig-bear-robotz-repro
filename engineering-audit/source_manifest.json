@@ -1,0 +1,157 @@
+{
+  "generated_date": "2026-12-29",
+  "input_archive": {
+    "path": "/mnt/data/pig-bear-robotz-repro-main.zip",
+    "size_bytes": 6108308,
+    "sha256": "244aeaeb286e9c9f3f892ae785636f891e0665d40de9c45f00faa5464748e99c"
+  },
+  "git_metadata_in_uploaded_archive": false,
+  "key_project_files": [
+    {
+      "path": "hardware/blue-main/exports/PIGBEAR_MAIN_PNP.csv",
+      "size_bytes": 36388,
+      "sha256": "98adbdf58d452bdb1d6bcb7e7592cedd1e6906c5d24416b0ef981d63a436d26e"
+    },
+    {
+      "path": "hardware/blue-main/exports/PIGBEAR_MAIN_BOM.csv",
+      "size_bytes": 7662,
+      "sha256": "10592bca64f564b57a40120089371616538c0568d1c219ad0e36aacd38b0c1aa"
+    },
+    {
+      "path": "hardware/blue-main/exports/eda_delivery_checklist.md",
+      "size_bytes": 2060,
+      "sha256": "f18917d6b5e22695c35d6f854e72c10e99460c3923e3ad62d4879b62037f7512"
+    },
+    {
+      "path": "hardware/blue-main/exports/PIGBEAR_MAIN_GERBER.zip",
+      "size_bytes": 288719,
+      "sha256": "c1f30927d5e0d2f7eb8323d9156061359af58b27c43d7b068a80165d6094ebc9"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/PIG_BEAR_MAIN.eprj3",
+      "size_bytes": 3313,
+      "sha256": "c31e5d1ac5f2c3fe47aa75f99437eb5eaab4513065267cea6606838a2825a9d1"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/pcb/PCB1.epcb2",
+      "size_bytes": 2876371,
+      "sha256": "5893fbc665ffe7123f6635497d9e6d91de98f444d16a6aabd065feb8ea3301f2"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/sch/Schematic1/P1.esch2",
+      "size_bytes": 639976,
+      "sha256": "cf4dc5316adb2132ed5dd8a53b6f806039c34a0a34ef29975474eb866dc64950"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/sch/Schematic1/P5.esch2",
+      "size_bytes": 494029,
+      "sha256": "9c15a3471179fd8a9d8ac445021405be20384b63085f6bc9b0c03e4721e5ff50"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/sch/Schematic1/P3.esch2",
+      "size_bytes": 808844,
+      "sha256": "d6898f3b67249378e9cac3765616a4725ebeca384606b7e8d1a2daef648dc521"
+    },
+    {
+      "path": "hardware/blue-main/PIG_BEAR_MAIN/sch/Schematic1/P4.esch2",
+      "size_bytes": 1127376,
+      "sha256": "8168cd74f2e6f782ac1beef180875c3a53539ec50707b1bbfdc9697784d68cc8"
+    },
+    {
+      "path": "hardware/green-ctrl/exports/GREEN_CTRL_BOM.csv",
+      "size_bytes": 4480,
+      "sha256": "3ef819072d90dae7fcad7445f085d20563b50e808f679d15f8fef422ddee522a"
+    },
+    {
+      "path": "hardware/green-ctrl/exports/GREEN_CTRL_GERBER.zip",
+      "size_bytes": 134252,
+      "sha256": "1cf585747a4223c01f6cbc7d2ecde52a71b863e092ff35bc7228e64cc2cf064d"
+    },
+    {
+      "path": "hardware/green-ctrl/exports/GREEN_CTRL_PNP.csv",
+      "size_bytes": 28832,
+      "sha256": "3990c466ad33156fce9da05a9d67d1eed3c404e3e352d2d9c35df6e3fcb0921c"
+    },
+    {
+      "path": "hardware/green-ctrl/exports/eda_delivery_checklist.md",
+      "size_bytes": 1656,
+      "sha256": "90ce483e1bf917ec399796ed7dcd69cdd80b761bbf60ad565884a54f7c0324bf"
+    },
+    {
+      "path": "hardware/green-ctrl/GREEN_CTRL/GREEN_CTRL.eprj3",
+      "size_bytes": 2790,
+      "sha256": "a5d024f994326f494eae4d8e847d03300222de4bc8afa435a78c588c29edd561"
+    },
+    {
+      "path": "hardware/green-ctrl/GREEN_CTRL/pcb/PCB1.epcb2",
+      "size_bytes": 1486994,
+      "sha256": "f2b0bf84e7a5db1e1d169b498a18a75b1e6cd5f259a0717bde6cfa1f03042c00"
+    },
+    {
+      "path": "hardware/green-ctrl/GREEN_CTRL/sch/Schematic1/P1.esch2",
+      "size_bytes": 1161881,
+      "sha256": "7f93e1b5b2013a5246f419c6c1b74fc93bb6543ce937309e7e377e2c8206672b"
+    },
+    {
+      "path": "hardware/green-ctrl/GREEN_CTRL/sch/Schematic1/P2.esch2",
+      "size_bytes": 711300,
+      "sha256": "e91b39f3801eae3456067f1a36ab3f70457947d9cdf56542eafa377ccb268f57"
+    },
+    {
+      "path": "hardware/purple-bear-pi/exports/BEAR_PI_PNP.csv",
+      "size_bytes": 12562,
+      "sha256": "ab1a6a045113bc2932ad9c346fec15b6a07282f7529c8547900af6903baba9ae"
+    },
+    {
+      "path": "hardware/purple-bear-pi/exports/BEAR_PI_GERBER.zip",
+      "size_bytes": 109519,
+      "sha256": "6d26a6a74048ab906840dec5178f8b603a69ff03a4d8a4908a30a5ee4fa0f443"
+    },
+    {
+      "path": "hardware/purple-bear-pi/exports/BEAR_PI_BOM.csv",
+      "size_bytes": 2796,
+      "sha256": "dc7381b97f7a8adb4cb8ffbebfc4df2985cdf58189f8e38ba7713b14cfd27930"
+    },
+    {
+      "path": "hardware/purple-bear-pi/exports/eda_delivery_checklist.md",
+      "size_bytes": 1511,
+      "sha256": "9491ecca336f8841545152b30746da555ad0eeeeb54069bda86ab71bf1be3d68"
+    },
+    {
+      "path": "hardware/purple-bear-pi/BEAR_PI/BEAR_PI.eprj3",
+      "size_bytes": 2540,
+      "sha256": "6968a74eded1e3843ad75f17bbe3771d4a416f31d4681f4277766d0472430ca4"
+    },
+    {
+      "path": "hardware/purple-bear-pi/BEAR_PI/pcb/PCB1.epcb2",
+      "size_bytes": 710065,
+      "sha256": "d503ae2042a2b88da8bd3c263e2b70c98ff1d98faf0227eaa8edee392bb902c7"
+    },
+    {
+      "path": "hardware/purple-bear-pi/BEAR_PI/sch/Schematic1/P1.esch2",
+      "size_bytes": 874967,
+      "sha256": "96e45dd2d0f504938ac10c6ef29df67caccf7d0e911eb891db3fc6b5d93e82a4"
+    }
+  ],
+  "audit_script": {
+    "path": "tools/rev_c_audit.py",
+    "sha256": "c3f86deae94ea9ea98b62653804e6bfff3c8596a08284ee6221f46ab4ba7f857"
+  },
+  "firmware_test_runner": {
+    "path": "firmware/tests/run_tests.py",
+    "sha256": "1de663914ff8bf28dd270a17c4333acc0d93e243bb9ac409ba33200857ab14b1"
+  },
+  "modified_documents": [
+    "README.md",
+    "docs/design-review-rev-c.md",
+    "docs/verification.md",
+    "docs/evidence-matrix.md",
+    "docs/hardware-blue-main.md",
+    "docs/hardware-green-ctrl.md",
+    "docs/hardware-purple-bear-pi.md",
+    "docs/rev-c-design-calculations.md",
+    "docs/engineering-audit-2026-12-29.md",
+    "firmware/tests/run_tests.py",
+    "tools/rev_c_audit.py"
+  ]
+}

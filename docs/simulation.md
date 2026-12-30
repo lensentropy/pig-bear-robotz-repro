@@ -210,3 +210,6 @@ DWA 安全保证（`host/pigbear_host/navigation.py`）：每条候选轨迹在 
 7. **ROS 2 未测**：本机未安装 ROS 2，`ros2_ws/` 仅通过 `python -m py_compile` 语法检查，未构建、未启动节点、未做话题联调，见 [ros2_ws/README.md](../ros2_ws/README.md)。
 8. **仿真器不含障碍物物理碰撞**：虚拟场地内四个障碍块只用于上位机栅格 A*/DWA 避让；如果绕过上位机直接给仿真器发速度，机器人不会撞上障碍块，只会被场地边界限位。避障正确性由导航算法测试与上位机闭环保证。
 9. **固件联机**：C 固件与 Python 侧的协议向量一致，但未进行硬件在环或串口联机；固件构建/宿主测试结果请以 `docs/firmware.md` 为准。
+
+
+> **2026-12-29 上传快照复核说明：** 本次在当前容器中重跑 `python -m pytest tests -q` 得到82 passed、1 skipped；跳过项为PyQt5 GUI测试模块（容器未安装PyQt5）。此前84 passed是2026-12-28 Windows环境的记录，两者测试环境不同，并不相互覆盖。详见 [`verification.md`](verification.md)。

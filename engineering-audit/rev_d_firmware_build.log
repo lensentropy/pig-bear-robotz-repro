@@ -1,0 +1,41 @@
+[build] python     : C:\ProgramData\anaconda3\python.exe
+[build] zig cc     : clang version 22.1.8
+Target: x86_64-unknown-windows-gnu
+Thread model: posix
+InstalledDir: C:/ProgramData/anaconda3/Lib/site-packages/ziglang (rc=0)
+[build] cc startup_stm32f103vet6.c          -> build/obj/startup_stm32f103vet6.o (5256 bytes)
+[build] cc string_compat.c                  -> build/obj/string_compat.o (1932 bytes)
+[build] cc board.c                          -> build/obj/board.o (3384 bytes)
+[build] cc drivers.c                        -> build/obj/drivers.o (17996 bytes)
+[build] cc protocol.c                       -> build/obj/protocol.o (12024 bytes)
+[build] cc math_utils.c                     -> build/obj/math_utils.o (3112 bytes)
+[build] cc control.c                        -> build/obj/control.o (13440 bytes)
+[build] cc sensors.c                        -> build/obj/sensors.o (9392 bytes)
+[build] cc motor_can.c                      -> build/obj/motor_can.o (3336 bytes)
+[build] cc main.c                           -> build/obj/main.o (4524 bytes)
+[build] compiler_rt: C:\Users\Administrator\AppData\Local\zig\o\7c92b8d03d01e05094c82f2a38e205dd\libcompiler_rt.a (1497972 bytes)
+PIG-BEAR STM32F103VET6 firmware size report
+generated            : 2026-12-29 20:54:06
+zig cc               : clang version 22.1.8
+Target: x86_64-unknown-windows-gnu
+Thread model: posix
+InstalledDir: C:/ProgramData/anaconda3/Lib/site-packages/ziglang
+target               : thumb-freestanding-eabi -mcpu=cortex_m3 -Os -nostdlib
+entry                : 0x08000159 (Reset_Handler)
+ELF machine          : 40 (40 = EM_ARM)
+
+section                  VMA     size(B)  flags
+.isr_vector     0x08000000         304  0x2
+.text           0x08000154       13408  0x16
+.ARM.exidx      0x080035B4          64  0x82
+.data           0x20000000          16  0x3
+.bss            0x20000010        1812  0x3
+.heap           0x20000724           4  0x3
+
+FLASH image (.bin)   : 13828 bytes / 524288 bytes (2.64 %)
+RAM .data            : 16 bytes
+RAM .bss             : 1816 bytes
+RAM static total     : 1832 bytes / 65536 bytes (2.80 %), 4 KiB reserved for stack
+compiler warnings    : 0
+
+[build] outputs: pigbear_firmware.elf, pigbear_firmware.bin, pigbear_firmware.hex, pigbear_firmware.map in C:\Users\Administrator\Documents\deepseek-harness\default-workspace\pig-bear-robotz-repro\firmware\build

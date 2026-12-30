@@ -1,0 +1,85 @@
+[host-test] python: C:\ProgramData\anaconda3\python.exe
+[host-test] compiler: zig cc (clang version 22.1.8
+Target: x86_64-unknown-windows-gnu
+Thread model: posix
+InstalledDir: C:/ProgramData/anaconda3/Lib/site-packages/ziglang)
+[host-test] compiling test_firmware.c protocol.c math_utils.c control.c sensors.c motor_can.c drivers.c board.c
+[host-test] built build/host/test_firmware.exe (358400 bytes)
+
+PIG-BEAR firmware host tests (protocol/control/sensors/motor_can)
+[ RUN      ] test_crc_vectors
+[       OK ] test_crc_vectors
+[ RUN      ] test_encode_golden_hello_heartbeat
+[       OK ] test_encode_golden_hello_heartbeat
+[ RUN      ] test_encode_golden_telemetry
+[       OK ] test_encode_golden_telemetry
+[ RUN      ] test_encode_golden_command_ack_event
+[       OK ] test_encode_golden_command_ack_event
+[ RUN      ] test_decode_rejects_malformed
+[       OK ] test_decode_rejects_malformed
+[ RUN      ] test_host_canonical_vectors
+[       OK ] test_host_canonical_vectors
+[ RUN      ] test_parser_byte_by_byte
+[       OK ] test_parser_byte_by_byte
+[ RUN      ] test_parser_coalesced_and_noisy
+[       OK ] test_parser_coalesced_and_noisy
+[ RUN      ] test_parser_rejects_bad_candidates
+[       OK ] test_parser_rejects_bad_candidates
+[ RUN      ] test_boot_defaults
+[       OK ] test_boot_defaults
+[ RUN      ] test_unarmed_restrictions
+[       OK ] test_unarmed_restrictions
+[ RUN      ] test_arm_clamps_kinematics_and_suspension
+[       OK ] test_arm_clamps_kinematics_and_suspension
+[ RUN      ] test_estop_priority
+[       OK ] test_estop_priority
+[ RUN      ] test_link_timeout_and_rearm
+[       OK ] test_link_timeout_and_rearm
+[ RUN      ] test_environment_and_tilt_faults
+  [tilt] tripped at t=700 ms, pitch=30.07 deg, tilted_event=yes value=3007
+[       OK ] test_environment_and_tilt_faults
+[ RUN      ] test_watchdog_timeout_recovery
+[       OK ] test_watchdog_timeout_recovery
+[ RUN      ] test_suspension_feedback_invalid
+[       OK ] test_suspension_feedback_invalid
+[ RUN      ] test_complementary_filter
+  [filter] pitch after 1.0 s flat decay = 1.367 deg (from +10)
+  [filter] blended after 0.5 s: pitch=6.303 deg (gyro +20dps), roll=-3.151 deg (gyro -10dps)
+[       OK ] test_complementary_filter
+[ RUN      ] test_pid_clamp_antiwindup_convergence
+  [pid plant] 60->80 mm after 8 s: h=79.959 mm, max h=83.912 mm, peak u=401.00, final u=-1.81
+  [pid plant] 80->50 mm after 8 s: h=50.064 mm, peak negative u=-603.29, final u=2.70
+[       OK ] test_pid_clamp_antiwindup_convergence
+[ RUN      ] test_telemetry_conversion
+[       OK ] test_telemetry_conversion
+[ RUN      ] test_sensor_conversions
+[       OK ] test_sensor_conversions
+[ RUN      ] test_math_utils
+[       OK ] test_math_utils
+[ RUN      ] test_motor_can_frames
+[       OK ] test_motor_can_frames
+[ RUN      ] test_board_pinout_table
+[       OK ] test_board_pinout_table
+[ RUN      ] test_pwm_clock_config_table
+[       OK ] test_pwm_clock_config_table
+
+Summary: 25/25 test cases passed, 1351/1351 checks passed, 0 checks failed
+[host-test] test binary exit code: 0
+
+[cross-check] C encoder vs independent Python reference (tests/reference_protocol.py):
+  PASS HELLO      len=16 aa550101000801010003001f00808099
+  PASS HEARTBEAT  len=12 aa55010301042c010000852d
+  PASS TELEMETRY  len=46 aa5501020226e803000083fffa00ceff58028a02bc02ee02182ef609b815d20493006dff94006cff0221c4009564
+  PASS COMMAND    len=26 aa55010403120101f40106ff83ff0a0058022003e803b004e08c
+  PASS ACK        len=11 aa55010504030302004627
+  PASS EVENT      len=15 aa550106050702040078ecffff86a6
+
+[cross-check] protocol/test_vectors.json (10991 bytes):
+  PASS crc16(<empty>) = 0xFFFF expect 0xFFFF
+  PASS crc16(313233343536373839) = 0x29B1 expect 0x29B1
+  PASS crc16(41) = 0xB915 expect 0xB915
+  PASS crc16(000102030405060708090a0b0c0d0e0f) = 0x3B37 expect 0x3B37
+  PASS HELLO seq=0 byte-identical to host canonical vector: aa550101000801010003001f00808099
+
+[host-test] RESULT: ALL PASS
+[host-test] log saved to build/host/test_run_output.txt

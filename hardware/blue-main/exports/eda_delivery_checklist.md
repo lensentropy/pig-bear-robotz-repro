@@ -1,7 +1,7 @@
 # 交付检查报告
 
-- 开始：2026-12-29T07:05:39.620Z
-- 结束：2026-12-29T07:05:49.786Z
+- 开始：2026-12-29T12:39:50.592Z
+- 结束：2026-12-29T12:39:59.139Z
 - 结论：PASS（可以下单，仍需用户确认）
 - 原理图页：4563bb2d0ab10bdc
 - PCB：3e6588c8d8e93cf7
@@ -11,7 +11,7 @@
 | netlist-erc | schematic | PASS | {"pass":11,"fail":0,"warn":4,"skip":0} |
 | bom | schematic | PASS | {"rows":45} |
 | pcb-audit | pcb | PASS | {"violations":0,"warnings":2,"drc":{"ran":true,"reason":null,"violationCount":0}} |
-| gerber | pcb | PASS | {"bytes":288728} |
+| gerber | pcb | PASS | {"bytes":288797} |
 
 ## 电气检查（eda_netlist_erc）
 
@@ -40,4 +40,4 @@
 
 ## 制造文件
 
-- Gerber：288728 字节
+- Gerber：288797 字节

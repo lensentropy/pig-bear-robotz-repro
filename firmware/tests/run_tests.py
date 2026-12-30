@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Host-native test runner for the PIG-BEAR firmware C modules.
 
-Steps (all with the pip-installed zig toolchain, no make/MSVC needed):
-  1. compile tests/test_firmware.c + firmware modules into build/host/test_firmware.exe
+Steps:
+  1. prefer the pip-installed zig toolchain; fall back to a host C compiler
+     (CC, cc, gcc, or clang) when Zig is unavailable
+  2. compile tests/test_firmware.c + firmware modules into build/host/test_firmware.exe
   2. run the test binary (protocol, parser, safety state machine, kinematics,
      attitude filter, PID, sensors, motor CAN frames, board pinout)
   3. run `test_firmware.exe --emit-frames` and compare the C-encoded frames
@@ -18,6 +20,8 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +47,35 @@ HOST_SOURCES = [
 ]
 
 
+def select_host_compiler() -> tuple[list[str] | None, str]:
+    """Prefer Zig for parity with the project toolchain; permit host-only fallback."""
+    zig_cmd = [sys.executable, "-m", "ziglang", "cc"]
+    zig_probe = subprocess.run(zig_cmd + ["--version"], capture_output=True, text=True)
+    if zig_probe.returncode == 0:
+        return zig_cmd, f"zig cc ({zig_probe.stdout.strip()})"
+
+    candidates: list[list[str]] = []
+    configured = os.environ.get("CC", "").strip()
+    if configured:
+        candidates.append(shlex.split(configured))
+    for name in ("cc", "gcc", "clang"):
+        path = shutil.which(name)
+        if path:
+            candidates.append([path])
+
+    seen: set[tuple[str, ...]] = set()
+    for candidate in candidates:
+        key = tuple(candidate)
+        if not candidate or key in seen:
+            continue
+        seen.add(key)
+        probe = subprocess.run(candidate + ["--version"], capture_output=True, text=True)
+        if probe.returncode == 0:
+            version = (probe.stdout or probe.stderr).strip().splitlines()
+            return candidate, f"{candidate[0]} ({version[0] if version else 'version unknown'})"
+    return None, "no supported host C compiler found"
+
+
 def main() -> int:
     BUILD.mkdir(parents=True, exist_ok=True)
     log_lines: list[str] = []
@@ -53,11 +86,15 @@ def main() -> int:
         log_lines.append(text)
 
     emit("[host-test] python:", sys.executable)
-    v = subprocess.run([sys.executable, "-m", "ziglang", "cc", "--version"], capture_output=True, text=True)
-    emit("[host-test] zig cc:", v.stdout.strip().replace("\n", " | "))
+    compiler, compiler_label = select_host_compiler()
+    emit("[host-test] compiler:", compiler_label)
+    if compiler is None:
+        emit("[host-test] install ziglang or provide CC/cc/gcc/clang to run host tests")
+        REPORT.write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+        return 1
     emit("[host-test] compiling " + " ".join(p.name for p in HOST_SOURCES))
 
-    cmd = [sys.executable, "-m", "ziglang", "cc", "-std=c11", "-O2", "-Wall", "-Wextra",
+    cmd = [*compiler, "-std=c11", "-O2", "-Wall", "-Wextra",
            "-I", str(ROOT / "include"), *[str(p) for p in HOST_SOURCES], "-o", str(EXE)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.stderr.strip():

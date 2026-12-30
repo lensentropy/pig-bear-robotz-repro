@@ -185,3 +185,6 @@ C:\ProgramData\anaconda3\python.exe -m pytest tests -q
 - `ros2_ws/README.md`、`ros2_ws/src/pigbear_robot_ros/{package.xml,setup.py,setup.cfg,resource/pigbear_robot_ros,launch/pigbear_demo.launch.py,pigbear_robot_ros/{__init__.py,path_setup.py,telemetry_bridge.py,nav_node.py}}`
 
 未修改 `protocol/SPEC.md`、`firmware/`、`hardware/`、根 `README` 或根配置。
+
+
+> **2026-12-29 上传快照复核说明：** 本次在当前容器中重跑 `python -m pytest tests -q` 得到82 passed、1 skipped；跳过项为PyQt5 GUI测试模块（容器未安装PyQt5）。此前84 passed是2026-12-28 Windows环境的记录，两者测试环境不同，并不相互覆盖。详见 [`verification.md`](verification.md)。
