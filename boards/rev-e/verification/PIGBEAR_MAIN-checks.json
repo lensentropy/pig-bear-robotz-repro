@@ -1,0 +1,224 @@
+{
+  "project": "PIG-BEAR MAIN",
+  "sheets": {
+    "P1": "主电源与稳压",
+    "P3": "通信、执行器与采样",
+    "P4": "微控制器与调试",
+    "P5": "惯性、环境与无线模块"
+  },
+  "assembly_count": 88,
+  "pads": 389,
+  "BOM_lines": 45,
+  "PNP_lines": 88,
+  "tracks": 2748,
+  "vias": 370,
+  "gerber_members": [
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopPasteMaskLayer.GTP",
+    "Gerber_BoardOutlineLayer.GKO",
+    "Gerber_DocumentLayer.GDL",
+    "Gerber_DrillDrawingLayer.GDD",
+    "Drill_PTH_Through.DRL",
+    "Drill_NPTH_Through.DRL",
+    "Drill_PTH_Through_Via.DRL",
+    "FlyingProbeTesting.json",
+    "PCB下单必读.txt"
+  ],
+  "source_validation": {
+    "P1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "P3": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "P4": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "P5": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "PCB1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    }
+  },
+  "schematic_overlaps": {
+    "P1": {
+      "pageUuid": "4563bb2d0ab10bdc",
+      "checkedCount": 20,
+      "overlaps": [],
+      "uncheckedComponents": []
+    },
+    "P3": {
+      "pageUuid": "2fc707e023f82bbb",
+      "checkedCount": 29,
+      "overlaps": [],
+      "uncheckedComponents": []
+    },
+    "P4": {
+      "pageUuid": "eb03a5d181a17c48",
+      "checkedCount": 28,
+      "overlaps": [],
+      "uncheckedComponents": []
+    },
+    "P5": {
+      "pageUuid": "dcdc6913c8d1412b",
+      "checkedCount": 11,
+      "overlaps": [],
+      "uncheckedComponents": []
+    }
+  },
+  "schematic_warnings": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "5c187ec10962dd53",
+          "sheet": "4563bb2d0ab10bdc",
+          "name": "C1($1I6)"
+        },
+        {
+          "primitiveId": "757328bbd40f874e",
+          "sheet": "4563bb2d0ab10bdc",
+          "name": "C5($1I11)"
+        },
+        {
+          "primitiveId": "94dbcf48f8f96ffd",
+          "sheet": "4563bb2d0ab10bdc",
+          "name": "C6($1I12)"
+        },
+        {
+          "primitiveId": "5eeb109df4e45a4c",
+          "sheet": "2fc707e023f82bbb",
+          "name": "R_VBAT1($2I18)"
+        },
+        {
+          "primitiveId": "84a2874cc23e3613",
+          "sheet": "eb03a5d181a17c48",
+          "name": "C12($3I5)"
+        },
+        {
+          "primitiveId": "25cbe8eff67de407",
+          "sheet": "eb03a5d181a17c48",
+          "name": "C_VDDA1($3I13)"
+        },
+        {
+          "primitiveId": "c437111ad9d3faab",
+          "sheet": "dcdc6913c8d1412b",
+          "name": "C_SHT2($4I3)"
+        },
+        {
+          "primitiveId": "10906bc109d7154d",
+          "sheet": "dcdc6913c8d1412b",
+          "name": "U_ESP32($4I6)"
+        },
+        {
+          "primitiveId": "96d4fee2c3d0cf0e",
+          "sheet": "dcdc6913c8d1412b",
+          "name": "C_ESP1($4I7)"
+        }
+      ]
+    }
+  ],
+  "native_sync": {
+    "synced": true,
+    "pour": 2,
+    "saved": true,
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572544782
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572656319
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "hidden_refs": [
+    "J_I2C2",
+    "C_ESP1",
+    "C_ESP2"
+  ],
+  "distances_D_E_mm": {
+    "U1 / C2": [
+      13.99,
+      6.24
+    ],
+    "U_IMU / MQ2": [
+      11.44,
+      34.54
+    ]
+  },
+  "RevD": {
+    "3V3": {
+      "length_mm": 380.25,
+      "min_mil": 6.0,
+      "max_mil": 24.0
+    },
+    "SW_NODE": {
+      "length_mm": 19.01,
+      "min_mil": 8.0,
+      "max_mil": 8.0
+    }
+  },
+  "RevE": {
+    "3V3": {
+      "length_mm": 380.25,
+      "min_mil": 6.0,
+      "max_mil": 24.0
+    },
+    "SW_NODE": {
+      "length_mm": 22.33,
+      "min_mil": 36.0,
+      "max_mil": 44.0
+    }
+  },
+  "via_pad_rectangle_screen": []
+}

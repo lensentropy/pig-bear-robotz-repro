@@ -1,0 +1,11 @@
+{
+  "task": "dscheck.py independent checker and baseline self-test",
+  "steps": 33,
+  "sum_of_step_end_usage": {
+    "inputTokens": 90635,
+    "outputTokens": 105033,
+    "cacheReadTokens": 3693824,
+    "cacheWriteTokens": 0,
+    "totalTokens": 3889492
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "name": "BEAR_PI",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-18 09:34:47",
+  "updated_at": "2026-12-18 09:34:47",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "Rev B independent reconstruction of BEAR-Pi dual 5V power distribution board with input protection",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "1375870856490b3a",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "43cfaac241d25d3a": {
+        "uuid": "43cfaac241d25d3a",
+        "title": "Board1",
+        "zIndex": 13
+      }
+    },
+    "schematics": {
+      "20941ada0f54a19b": {
+        "uuid": "20941ada0f54a19b",
+        "name": "Schematic1",
+        "board": "43cfaac241d25d3a",
+        "source": "",
+        "version": "1798571926667",
+        "updateTime": 1798571926667
+      }
+    },
+    "sheets": {
+      "f0b98a7640f88860": {
+        "uuid": "f0b98a7640f88860",
+        "title": "P1",
+        "schematic_uuid": "20941ada0f54a19b",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798571926667",
+        "updateTime": 1798571926667
+      }
+    },
+    "pcbs": {
+      "b131418b273d902b": {
+        "uuid": "b131418b273d902b",
+        "title": "PCB1",
+        "board": "43cfaac241d25d3a",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798572196928",
+        "updateTime": 1798572196928
+      }
+    },
+    "panels": {
+      "24473bbfec814340": {
+        "uuid": "24473bbfec814340",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "1375870856490b3a",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

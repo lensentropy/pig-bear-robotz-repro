@@ -1,0 +1,141 @@
+{
+  "project": "BEAR-Pi",
+  "sheets": {
+    "P1": "双路独立降压电源"
+  },
+  "assembly_count": 30,
+  "pads": 83,
+  "BOM_lines": 16,
+  "PNP_lines": 30,
+  "tracks": 103,
+  "vias": 31,
+  "gerber_members": [
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopPasteMaskLayer.GTP",
+    "Gerber_BoardOutlineLayer.GKO",
+    "Gerber_DocumentLayer.GDL",
+    "Gerber_DrillDrawingLayer.GDD",
+    "Drill_PTH_Through.DRL",
+    "Drill_NPTH_Through.DRL",
+    "Drill_PTH_Through_Via.DRL",
+    "FlyingProbeTesting.json",
+    "PCB下单必读.txt"
+  ],
+  "source_validation": {
+    "P1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "PCB1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    }
+  },
+  "schematic_overlaps": {
+    "P1": {
+      "pageUuid": "f0b98a7640f88860",
+      "checkedCount": 30,
+      "overlaps": [],
+      "uncheckedComponents": []
+    }
+  },
+  "schematic_warnings": [],
+  "native_sync": {
+    "synced": true,
+    "pour": 2,
+    "saved": true,
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572199329
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572713687
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "hidden_refs": [],
+  "distances_D_E_mm": {
+    "U1 / C1": [
+      13.08,
+      9.15
+    ],
+    "U2 / C2": [
+      28.83,
+      9.15
+    ],
+    "U2 / C4": [
+      30.0,
+      9.1
+    ],
+    "U1 / L1": [
+      26.52,
+      19.68
+    ]
+  },
+  "RevD": {
+    "SW_A": {
+      "length_mm": 26.98,
+      "min_mil": 29.53,
+      "max_mil": 59.06
+    },
+    "SW_B": {
+      "length_mm": 36.4,
+      "min_mil": 29.53,
+      "max_mil": 59.06
+    },
+    "VIN12": {
+      "length_mm": 112.8,
+      "min_mil": 29.53,
+      "max_mil": 59.06
+    }
+  },
+  "RevE": {
+    "VIN12": {
+      "length_mm": 133.61,
+      "min_mil": 24.0,
+      "max_mil": 94.0
+    },
+    "SW_A": {
+      "length_mm": 11.84,
+      "min_mil": 42.0,
+      "max_mil": 80.0
+    },
+    "SW_B": {
+      "length_mm": 11.84,
+      "min_mil": 42.0,
+      "max_mil": 80.0
+    }
+  },
+  "via_pad_rectangle_screen": []
+}

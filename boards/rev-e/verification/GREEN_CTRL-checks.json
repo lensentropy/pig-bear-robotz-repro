@@ -1,0 +1,200 @@
+{
+  "project": "GREEN CTRL",
+  "sheets": {
+    "P1": "控制逻辑与低压接口",
+    "P2": "四路低边开关与栅极驱动"
+  },
+  "assembly_count": 70,
+  "pads": 216,
+  "BOM_lines": 24,
+  "PNP_lines": 70,
+  "tracks": 578,
+  "vias": 97,
+  "gerber_members": [
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopPasteMaskLayer.GTP",
+    "Gerber_BoardOutlineLayer.GKO",
+    "Gerber_DocumentLayer.GDL",
+    "Gerber_DrillDrawingLayer.GDD",
+    "Drill_PTH_Through.DRL",
+    "Drill_NPTH_Through.DRL",
+    "Drill_PTH_Through_Via.DRL",
+    "FlyingProbeTesting.json",
+    "PCB下单必读.txt"
+  ],
+  "source_validation": {
+    "P1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "P2": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "PCB1": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    }
+  },
+  "schematic_overlaps": {
+    "P1": {
+      "pageUuid": "2e728dd13f8268ed",
+      "checkedCount": 38,
+      "overlaps": [],
+      "uncheckedComponents": []
+    },
+    "P2": {
+      "pageUuid": "39ebeca16355e7c3",
+      "checkedCount": 32,
+      "overlaps": [],
+      "uncheckedComponents": []
+    }
+  },
+  "schematic_warnings": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "c40995f049502e47",
+          "sheet": "2e728dd13f8268ed",
+          "name": "C_DEC1($1I5)"
+        },
+        {
+          "primitiveId": "00471def22d39ec7",
+          "sheet": "2e728dd13f8268ed",
+          "name": "C5($1I17)"
+        },
+        {
+          "primitiveId": "29f35ae663b90a32",
+          "sheet": "2e728dd13f8268ed",
+          "name": "C6($1I18)"
+        }
+      ]
+    }
+  ],
+  "native_sync": {
+    "synced": true,
+    "pour": 2,
+    "saved": true,
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572561687
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798572685914
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "hidden_refs": [],
+  "distances_D_E_mm": {
+    "U_GD1 / C_GD1": [
+      6.35,
+      5.45
+    ],
+    "U_GD2 / C_GD2": [
+      6.35,
+      5.45
+    ]
+  },
+  "RevD": {
+    "3V3": {
+      "length_mm": 154.7,
+      "min_mil": 8.0,
+      "max_mil": 24.0
+    },
+    "GATE_DRV1": {
+      "length_mm": 45.8,
+      "min_mil": 8.0,
+      "max_mil": 8.0
+    },
+    "GATE_DRV2": {
+      "length_mm": 39.11,
+      "min_mil": 8.0,
+      "max_mil": 8.0
+    },
+    "GATE_DRV3": {
+      "length_mm": 34.0,
+      "min_mil": 8.0,
+      "max_mil": 8.0
+    },
+    "GATE_DRV4": {
+      "length_mm": 26.0,
+      "min_mil": 8.0,
+      "max_mil": 8.0
+    },
+    "VLOAD": {
+      "length_mm": 116.97,
+      "min_mil": 30.0,
+      "max_mil": 60.0
+    }
+  },
+  "RevE": {
+    "3V3": {
+      "length_mm": 147.46,
+      "min_mil": 12.0,
+      "max_mil": 24.0
+    },
+    "VLOAD": {
+      "length_mm": 147.23,
+      "min_mil": 32.0,
+      "max_mil": 94.0
+    },
+    "GATE_DRV1": {
+      "length_mm": 14.38,
+      "min_mil": 18.0,
+      "max_mil": 18.0
+    },
+    "GATE_DRV2": {
+      "length_mm": 14.38,
+      "min_mil": 18.0,
+      "max_mil": 18.0
+    },
+    "GATE_DRV3": {
+      "length_mm": 14.38,
+      "min_mil": 18.0,
+      "max_mil": 18.0
+    },
+    "GATE_DRV4": {
+      "length_mm": 14.38,
+      "min_mil": 18.0,
+      "max_mil": 18.0
+    }
+  },
+  "via_pad_rectangle_screen": []
+}

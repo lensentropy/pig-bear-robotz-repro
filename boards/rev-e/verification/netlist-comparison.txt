@@ -1,0 +1,73 @@
+dscheck 独立只读复核 | 结果: PASS | 模式: final
+读取: 26 文件, 22145054 字节, 用时 1.413s; 仅标准库/无网络/无写入
+
+[1] 基线自测: repo PCB/各页原理图 vs bd/gd/pd.sch (data.net)
+  blue   PASS  PCB位号=88 原理图页/位号=4/88 网表位号=88 焊盘记录=389 多焊盘(>4)=10 同号多焊盘=0 问题=0
+  green  PASS  PCB位号=70 原理图页/位号=2/70 网表位号=70 焊盘记录=216 多焊盘(>4)=3 同号多焊盘=0 问题=0
+  purple PASS  PCB位号=30 原理图页/位号=1/30 网表位号=30 焊盘记录=83 多焊盘(>4)=2 同号多焊盘=0 问题=0
+
+[2] 设计 design vs 基线 repo、最终 b/g/p.sch 核对
+  blue:
+    design vs repo: 静态一致，无差异
+    最终网表 vs Rev E PCB/原理图/基线: PASS，未预期差异 0
+  green:
+    design vs repo: 仅计划允许变化 3 条，无未预期差异
+    网络成员变化 (基线 PCB -> Rev E PCB):
+      3V3: - J_UART1.1
+      UART1_RX: - J_UART1.4; + J_UART1.3
+      UART1_TX: - J_UART1.3; + J_UART1.4
+    最终网表 vs Rev E PCB/原理图/基线: PASS，未预期差异 0
+  purple:
+    design vs repo: 静态一致，无差异
+    最终网表 vs Rev E PCB/原理图/基线: PASS，未预期差异 0
+
+[3] 绿板 J_UART1 计划与实测变化 (允许: pin1=NC, pin3=RX, pin4=TX)
+  pin | 基线      | Rev E PCB | 最终网表  | 判定
+    1 | 3V3       | <NC>      | <NC>      | 允许(已核对)
+    2 | GND       | GND       | GND       | 不变
+    3 | UART1_TX  | UART1_RX  | UART1_RX  | 允许(已核对)
+    4 | UART1_RX  | UART1_TX  | UART1_TX  | 允许(已核对)
+  实际变化:
+    - 绿板 J_UART1 pin1: 3V3 -> <NC> [NC 允许, 来源 design_pcb+final_net]
+    - 绿板 J_UART1 pin3: UART1_TX -> UART1_RX [RX 允许, 来源 design_pcb+final_net]
+    - 绿板 J_UART1 pin4: UART1_RX -> UART1_TX [TX 允许, 来源 design_pcb+final_net]
+  受影响网络成员:
+    - 3V3: 移除 J_UART1.1
+    - UART1_RX: 移除 J_UART1.4; 加入 J_UART1.3
+    - UART1_TX: 移除 J_UART1.3; 加入 J_UART1.4
+
+[4] 多焊盘/逐焊盘检查
+  blue: 活动位号=88, 物理焊盘记录=389, 封装PAD原语=389, >4焊盘位号=10, 同号多焊盘位号=0, 焊盘记录数!=封装PAD数位号=0
+    - 多焊盘位号: U3(100 pads)
+    - 多焊盘位号: U_ESP32(34 pads)
+    - 多焊盘位号: J_EXP(20 pads)
+    - 多焊盘位号: J_USB(16 pads)
+    - 多焊盘位号: U_SHT(9 pads)
+    - 多焊盘位号: J_LCD(8 pads)
+    - 多焊盘位号: U4(8 pads)
+    - 多焊盘位号: MQ2(6 pads)
+    - 多焊盘位号: U1(6 pads)
+    - 多焊盘位号: U_IMU(6 pads)
+  green: 活动位号=70, 物理焊盘记录=216, 封装PAD原语=216, >4焊盘位号=3, 同号多焊盘位号=0, 焊盘记录数!=封装PAD数位号=0
+    - 多焊盘位号: U1(48 pads)
+    - 多焊盘位号: U_GD1(8 pads)
+    - 多焊盘位号: U_GD2(8 pads)
+  purple: 活动位号=30, 物理焊盘记录=83, 封装PAD原语=83, >4焊盘位号=2, 同号多焊盘位号=0, 焊盘记录数!=封装PAD数位号=0
+    - 多焊盘位号: U1(6 pads)
+    - 多焊盘位号: U2(6 pads)
+
+[5] 未预期差异
+  0 条
+
+[6] 警告
+  - blue: 最终网表 projectId f13e25943971578b0cc9e9fa2aca40daabca357c5fe594c7f7ee786ec800ef6a 与基线 92b0b4c0a414f8119ca52ede1044dab8e19fd6d17a3f5adcac0221fb4d61a31d 不同；若非从同一工程导出请确认是否拿错文件
+  - green: 最终网表 projectId 075a016fae1220fc57ddb591dc7af829c3d63e6bbc5c7064ddb05a82e5bd218a 与基线 9743b761e2b8568ba067b4de4422b34548b118c49ff56c6a66872c6e4c2fd31f 不同；若非从同一工程导出请确认是否拿错文件
+  - purple: 最终网表 projectId acaf193aa16f889d56c45578f96d71ff5cce223b783d16d3b42fdd5089678ab6 与基线 1d5d06e9128a98bb2d7e3d3043cb2f06b4b8ceed56dfe18d7822e53a86c4f019 不同；若非从同一工程导出请确认是否拿错文件
+
+[7] 最要紧的风险 / 限制
+  - 绿板 J_UART1 已见允许变化 (pin3=UART1_RX, pin4=UART1_TX, pin1=<NC>)：重点复核 pin3 必须与 U1.31(PA10/UART1_RX) 同网、pin4 必须与 U1.30(PA9/UART1_TX) 同网；若用孤立的 RX/TX 标签会与 MCU 断开；pin1 必须是真正无网络/No-Connect，若使用名为 NC 的网络不得与其它脚共网。
+  - 多焊盘风险：J_UART1 为 4 个单焊盘；工具已按物理焊盘逐条核对 PAD_NET 与内嵌 FOOTPRINT PAD（同号多焊盘、缺记录、焊盘数变化都会报未预期）。基线三板同号多焊盘为 0；若最终改封装或只同步原理图未同步 PCB，可能只改到部分焊盘/网络。
+  - 蓝板 J_UART1 pin1 仍为 5V；绿板 pin1 改 NC 可避免 5V 反灌/误接，但蓝板 pin1 仍带电，直通线/连接器 pin1 仍需保证不短路；pin3/pin4 交换后只解决直通 TX-TX，不增加隔离/保护，绿板无独立固件及逐路过流/短路/过温保护等 Rev D 系统风险不变。
+  - 静态检查边界：不替代嘉立创 ERC/DRC、铜箔/间距/热/浪涌/EMC 与实板测试；最终 b/g/p.sch 必须来自最终工程 data.net，并与最终 PCB/原理图同时保存/重导制造文件。
+
+RESULT: PASS (exit 0)

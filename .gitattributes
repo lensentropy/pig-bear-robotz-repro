@@ -7,3 +7,8 @@
 *.hex binary
 *.pdb binary
 *.exe binary
+
+boards/rev-e/** -text
+*.slx binary
+*.step -text
+*.dxf -text
