@@ -90,6 +90,10 @@ int main(void)
     board_init();       /* clocks 72 MHz, GPIO, USART1/2, I2C1/2, ADC1, TIM3 PWM, SPI1, IWDG */
     motor_can_init();   /* CAN1 remap PB8/PB9, 500 kbit/s */
     sensors_init();     /* MPU6050 WHO_AM_I + configuration */
+#if PIGBEAR_ADS1015_ENABLE
+    sensors_ads1015_t ads1015;
+    sensors_ads1015_init(&ads1015);
+#endif
 
     sensors_sample_t s;
     memset(&s, 0, sizeof(s));
@@ -97,13 +101,11 @@ int main(void)
     s.humidity_pct = 50.0f;
     s.battery_mv = 0u;
 
-    /* Fixed pin allocation has no suspension height-feedback input: report
-     * feedback invalid so the suspension stays at neutral PWM (fault bit 7)
-     * and PID never acts on fabricated heights. See docs/firmware.md. */
     static const float no_suspension_feedback[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 
     uint32_t now = hw_millis();
     control_init(&g_ctrl, now);
+    control_contacts(&g_ctrl, hw_contacts_closed());
     pb_parser_init(&g_parser);
     send_hello();
 
@@ -135,6 +137,7 @@ int main(void)
                     pb_command_t cmd;
                     if (pb_decode_command(&frame, &cmd)) {
                         uint8_t detail = PB_ACK_DETAIL_NONE;
+                        control_contacts(&g_ctrl, hw_contacts_closed());
                         const pb_ack_status_t st =
                             control_apply_command(&g_ctrl, &cmd, frame.seq, hw_millis(), &detail);
                         send_ack(frame.seq, st, detail);
@@ -167,8 +170,17 @@ int main(void)
             const bool adc_ok = sensors_read_gas_battery(&s);
             control_set_environment(&g_ctrl, s.temperature_c, s.env_ok, s.humidity_pct,
                                     s.gas_ppm, adc_ok, s.battery_mv, adc_ok);
+#if PIGBEAR_ADS1015_ENABLE
+            float ads_heights[4];
+            const bool fb_valid = sensors_ads1015_get(&ads1015, tick_now, ads_heights);
+            control_set_suspension_feedback(&g_ctrl,
+                                            fb_valid ? ads_heights : no_suspension_feedback,
+                                            fb_valid);
+#else
             control_set_suspension_feedback(&g_ctrl, no_suspension_feedback, false);
+#endif
 
+            control_contacts(&g_ctrl, hw_contacts_closed());
             control_tick(&g_ctrl, tick_now);
             control_watchdog_kick(&g_ctrl, tick_now); /* software watchdog kick */
 
@@ -187,6 +199,9 @@ int main(void)
         if ((int32_t)(now - next_ctrl) > 100) {
             next_ctrl = now; /* after a long stall, resynchronise without burst */
         }
+#if PIGBEAR_ADS1015_ENABLE
+        (void)sensors_ads1015_poll(&ads1015, hw_millis());
+#endif
 
         /* ---- 20 Hz TELEMETRY ---- */
         if ((int32_t)(now - next_telem) >= 0) {

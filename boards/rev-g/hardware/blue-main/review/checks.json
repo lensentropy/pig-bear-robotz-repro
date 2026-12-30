@@ -1,0 +1,32 @@
+{
+  "components": 87,
+  "pads": 386,
+  "vias": 355,
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798649866349
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "schematic": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "2804ac9db5828899",
+          "sheet": "eb03a5d181a17c48",
+          "name": "LED2($4I27)"
+        }
+      ]
+    }
+  ]
+}

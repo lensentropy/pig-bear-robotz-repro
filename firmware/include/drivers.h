@@ -51,6 +51,7 @@ void hw_lcd_init_pins(void);
 /* Keys (active-low) and status LED (active-low, PC13) */
 void hw_gpio_misc_init(void);
 bool hw_key_pressed(uint8_t key);
+bool hw_contacts_closed(void);
 void hw_led_set(bool on);
 
 /* CAN1 remapped PB9/PB8, 500 kbit/s, standard-ID transmit through a software

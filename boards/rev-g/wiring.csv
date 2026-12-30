@@ -1,0 +1,73 @@
+线号,起点,接口A,针A,网络A,终点,接口B,针B,网络B,规格
+P1,blue-main,J1,2,VIN_RAW,12V 逻辑支路 +,,,,外置分路保护
+P1,blue-main,J1,1,GND,12V 逻辑支路 -,,,,
+P2,purple-bear-pi,J_IN,2,VIN_RAW,12V 逻辑支路 +,,,,外置分路保护
+P2,purple-bear-pi,J_IN,1,GND,12V 逻辑支路 -,,,,
+P3,purple-bear-pi,J_TA,1,5V_A,green-ctrl,J_TERM,1,5V,5V A
+P4,purple-bear-pi,J_TB,1,5V_B,wine-bus,J6,1,5V_B,5V B
+P3,purple-bear-pi,J_TA,3,GND,green-ctrl,J_TERM,2,GND,5V A
+P4,purple-bear-pi,J_TB,3,GND,wine-bus,J6,2,GND,5V B
+H1,blue-main,J_I2C2,1,3V3,amber-height,J1,1,3V3,3V3 I2C2
+I1,blue-main,J_EXP,1,3V3,motion-interface,J9,1,3V3,3V3 / GND / PE0 / PE1
+H1,blue-main,J_I2C2,2,GND,amber-height,J1,2,GND,3V3 I2C2
+I1,blue-main,J_EXP,2,GND,motion-interface,J9,2,GND,3V3 / GND / PE0 / PE1
+H1,blue-main,J_I2C2,3,I2C2_SCL,amber-height,J1,3,SCL,3V3 I2C2
+I1,blue-main,J_EXP,14,EXP_PE0,motion-interface,J9,3,ESTOP_N,3V3 / GND / PE0 / PE1
+H1,blue-main,J_I2C2,4,I2C2_SDA,amber-height,J1,4,SDA,3V3 I2C2
+I1,blue-main,J_EXP,15,EXP_PE1,motion-interface,J9,4,READY_N,3V3 / GND / PE0 / PE1
+H2,amber-height,J2,1,3V3,FL POT 3V3,,,,0.33–2.97 V / 20–120 mm
+H2,amber-height,J2,2,FL,FL POT WIPER,,,,0.33–2.97 V / 20–120 mm
+H2,amber-height,J2,3,GND,FL POT GND,,,,0.33–2.97 V / 20–120 mm
+S1,blue-main,J_ACT1,2,GND,motion-interface,J1,1,GND,J_ACT 第1脚不装线
+S5,motion-interface,J5,1,GND,FL SERVO GND,,,,20 kHz / 中位 50% / 3.3 V
+S1,blue-main,J_ACT1,3,ACT1_PWM,motion-interface,J1,2,IN_FL,J_ACT 第1脚不装线
+S5,motion-interface,J5,2,PWM_FL,FL SERVO PWM,,,,20 kHz / 中位 50% / 3.3 V
+C2,wine-bus,J2,1,CANH,FL CAN CANH,,,,短支线 / 驱动器终端关闭
+C2,wine-bus,J2,2,CANL,FL CAN CANL,,,,短支线 / 驱动器终端关闭
+C2,wine-bus,J2,3,GND,FL CAN GND,,,,短支线 / 驱动器终端关闭
+H3,amber-height,J3,1,3V3,FR POT 3V3,,,,0.33–2.97 V / 20–120 mm
+H3,amber-height,J3,2,FR,FR POT WIPER,,,,0.33–2.97 V / 20–120 mm
+H3,amber-height,J3,3,GND,FR POT GND,,,,0.33–2.97 V / 20–120 mm
+S2,blue-main,J_ACT2,2,GND,motion-interface,J2,1,GND,J_ACT 第1脚不装线
+S6,motion-interface,J6,1,GND,FR SERVO GND,,,,20 kHz / 中位 50% / 3.3 V
+S2,blue-main,J_ACT2,3,ACT2_PWM,motion-interface,J2,2,IN_FR,J_ACT 第1脚不装线
+S6,motion-interface,J6,2,PWM_FR,FR SERVO PWM,,,,20 kHz / 中位 50% / 3.3 V
+C3,wine-bus,J3,1,CANH,FR CAN CANH,,,,短支线 / 驱动器终端关闭
+C3,wine-bus,J3,2,CANL,FR CAN CANL,,,,短支线 / 驱动器终端关闭
+C3,wine-bus,J3,3,GND,FR CAN GND,,,,短支线 / 驱动器终端关闭
+H4,amber-height,J4,1,3V3,RL POT 3V3,,,,0.33–2.97 V / 20–120 mm
+H4,amber-height,J4,2,RL,RL POT WIPER,,,,0.33–2.97 V / 20–120 mm
+H4,amber-height,J4,3,GND,RL POT GND,,,,0.33–2.97 V / 20–120 mm
+S3,blue-main,J_ACT3,2,GND,motion-interface,J3,1,GND,J_ACT 第1脚不装线
+S7,motion-interface,J7,1,GND,RL SERVO GND,,,,20 kHz / 中位 50% / 3.3 V
+S3,blue-main,J_ACT3,3,ACT3_PWM,motion-interface,J3,2,IN_RL,J_ACT 第1脚不装线
+S7,motion-interface,J7,2,PWM_RL,RL SERVO PWM,,,,20 kHz / 中位 50% / 3.3 V
+C4,wine-bus,J4,1,CANH,RL CAN CANH,,,,短支线 / 驱动器终端关闭
+C4,wine-bus,J4,2,CANL,RL CAN CANL,,,,短支线 / 驱动器终端关闭
+C4,wine-bus,J4,3,GND,RL CAN GND,,,,短支线 / 驱动器终端关闭
+H5,amber-height,J5,1,3V3,RR POT 3V3,,,,0.33–2.97 V / 20–120 mm
+H5,amber-height,J5,2,RR,RR POT WIPER,,,,0.33–2.97 V / 20–120 mm
+H5,amber-height,J5,3,GND,RR POT GND,,,,0.33–2.97 V / 20–120 mm
+S4,blue-main,J_ACT4,2,GND,motion-interface,J4,1,GND,J_ACT 第1脚不装线
+S8,motion-interface,J8,1,GND,RR SERVO GND,,,,20 kHz / 中位 50% / 3.3 V
+S4,blue-main,J_ACT4,3,ACT4_PWM,motion-interface,J4,2,IN_RR,J_ACT 第1脚不装线
+S8,motion-interface,J8,2,PWM_RR,RR SERVO PWM,,,,20 kHz / 中位 50% / 3.3 V
+C5,wine-bus,J5,1,CANH,RR CAN CANH,,,,短支线 / 驱动器终端关闭
+C5,wine-bus,J5,2,CANL,RR CAN CANL,,,,短支线 / 驱动器终端关闭
+C5,wine-bus,J5,3,GND,RR CAN GND,,,,短支线 / 驱动器终端关闭
+C1,blue-main,J_CAN,1,CANH,wine-bus,J1,1,CANH,蓝板 R_TERM 120 Ω / 远端 JP1 短接
+C1,blue-main,J_CAN,2,CANL,wine-bus,J1,2,CANL,蓝板 R_TERM 120 Ω / 远端 JP1 短接
+C1,blue-main,J_EXP,20,GND,wine-bus,J1,3,GND,总线参考地
+I2,motion-interface,J10,1,STOP_SW,急停常闭辅助触点1,,,,无源触点 / 闭合为低 / 外部接触器独立切断动力
+I2,motion-interface,J10,2,GND,急停常闭辅助触点2,,,,无源触点 / 闭合为低 / 外部接触器独立切断动力
+I3,motion-interface,J11,1,RUN_SW,驱动就绪常开辅助触点1,,,,无源触点 / 闭合为低 / 外部接触器独立切断动力
+I3,motion-interface,J11,2,GND,驱动就绪常开辅助触点2,,,,无源触点 / 闭合为低 / 外部接触器独立切断动力
+L1,wine-bus,J7,1,AUX1,AUX1 +,,,,5 V / 500 mA 保险丝
+L1,wine-bus,J7,2,GND,AUX1 -,,,,5 V / 500 mA 保险丝
+L2,wine-bus,J8,1,AUX2,AUX2 +,,,,5 V / 500 mA 保险丝
+L2,wine-bus,J8,2,GND,AUX2 -,,,,5 V / 500 mA 保险丝
+L3,wine-bus,J9,1,AUX3,AUX3 +,,,,5 V / 500 mA 保险丝
+L3,wine-bus,J9,2,GND,AUX3 -,,,,5 V / 500 mA 保险丝
+U1,blue-main,J_UART1,2,GND,USB-UART GND,,,,3.3 V / 不接 5V / 与绿板通信互斥
+U1,blue-main,J_UART1,3,UART1_TX,USB-UART RX,,,,3.3 V / 不接 5V / 与绿板通信互斥
+U1,blue-main,J_UART1,4,UART1_RX,USB-UART TX,,,,3.3 V / 不接 5V / 与绿板通信互斥

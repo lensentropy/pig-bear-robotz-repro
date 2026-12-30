@@ -1,0 +1,123 @@
+{
+  "name": "PIG_BEAR_MAIN",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-18 09:34:47",
+  "updated_at": "2026-12-18 09:34:47",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "Independent evidence-based reconstruction of the PIG-BEAR STM32F103VET6 ROBOTZ main controller",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "1375870856490b3a",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "bac25bba16c2be5b": {
+        "uuid": "bac25bba16c2be5b",
+        "title": "Board1",
+        "zIndex": 13
+      }
+    },
+    "schematics": {
+      "dd2db0db4339128f": {
+        "uuid": "dd2db0db4339128f",
+        "name": "Schematic1",
+        "board": "bac25bba16c2be5b",
+        "source": "",
+        "version": "1798649471017",
+        "updateTime": 1798649471017
+      }
+    },
+    "sheets": {
+      "4563bb2d0ab10bdc": {
+        "uuid": "4563bb2d0ab10bdc",
+        "title": "P1",
+        "schematic_uuid": "dd2db0db4339128f",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798649470758",
+        "updateTime": 1798649470758
+      },
+      "2fc707e023f82bbb": {
+        "uuid": "2fc707e023f82bbb",
+        "title": "P3",
+        "schematic_uuid": "dd2db0db4339128f",
+        "zIndex": 3,
+        "source": "",
+        "version": "1798649470837",
+        "updateTime": 1798649470837
+      },
+      "eb03a5d181a17c48": {
+        "uuid": "eb03a5d181a17c48",
+        "title": "P4",
+        "schematic_uuid": "dd2db0db4339128f",
+        "zIndex": 4,
+        "source": "",
+        "version": "1798649470942",
+        "updateTime": 1798649470942
+      },
+      "dcdc6913c8d1412b": {
+        "uuid": "dcdc6913c8d1412b",
+        "title": "P5",
+        "schematic_uuid": "dd2db0db4339128f",
+        "zIndex": 5,
+        "source": "",
+        "version": "1798649471017",
+        "updateTime": 1798649471017
+      }
+    },
+    "pcbs": {
+      "3e6588c8d8e93cf7": {
+        "uuid": "3e6588c8d8e93cf7",
+        "title": "PCB1",
+        "board": "bac25bba16c2be5b",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798649584182",
+        "updateTime": 1798649584182
+      }
+    },
+    "panels": {
+      "24473bbfec814340": {
+        "uuid": "24473bbfec814340",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "1375870856490b3a",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

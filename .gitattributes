@@ -12,3 +12,8 @@ boards/rev-e/** -text
 *.slx binary
 *.step binary
 *.dxf binary
+boards/rev-g/** -text
+boards/rev-g/hardware/**/*.svg binary
+boards/rev-g/hardware/**/*.eprj3 binary
+boards/rev-g/hardware/**/*.esch2 binary
+boards/rev-g/hardware/**/*.epcb2 binary

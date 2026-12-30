@@ -16,7 +16,7 @@ def test_board_drills_match_exported_base():
     with (ROOT/'mechanical/export/drill.csv').open() as f:
         rows=list(csv.DictReader(f))
     for board,x0 in [('blue-main',0),('green-ctrl',-119),('purple-bear-pi',132)]:
-        path=ROOT/'boards/rev-e/hardware'/board/'exports'
+        path=ROOT/'boards/rev-g/hardware'/board/'exports'
         with zipfile.ZipFile(next(path.glob('*GERBER.zip'))) as z:
             data=z.read('Drill_NPTH_Through.DRL').decode()
         tool=re.search(r'(T\d+)C3\.20040',data)[1]
@@ -55,7 +55,7 @@ def test_harness_network_names():
     with (ROOT/"electrical/harness.csv").open(encoding="utf8") as f:
         rows=list(csv.reader(f))[1:]
     for _,board,connector,pin,net,*_ in rows:
-        with (ROOT/"boards/rev-e/hardware"/board/"review/pinmap.csv").open(encoding="utf-8-sig") as f:
+        with (ROOT/"boards/rev-g/hardware"/board/"review/pinmap.csv").open(encoding="utf-8-sig") as f:
             matches=[r["Net"] for r in csv.DictReader(f) if r["Designator"]==connector and r["Pin"]==pin]
             assert matches==[net]
 

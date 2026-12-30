@@ -882,6 +882,26 @@ static void test_arm_clamps_kinematics_and_suspension(void)
           approx(CTRL_SUSP_HOLD_DEFAULT_MM, 70.0f, 1e-4f), "suspension 20..120, mid 70");
 }
 
+static void test_contact_trip(void)
+{
+    ctrl_state_t c = make_ctrl(0);
+    uint8_t detail = 0;
+    pb_command_t arm = cmd_arm(PB_MODE_MANUAL, 300, 0);
+    pb_command_t clear = {0};
+    clear.mode_target = PB_MODE_IDLE;
+    clear.command_flags = PB_CMD_FLAG_CLEAR_ESTOP;
+    CHECK(control_apply_command(&c, &arm, 1, 0, &detail) == PB_ACK_OK, "arm");
+    control_contacts(&c, false);
+    CHECK(c.estop_latched && !c.armed, "open contact");
+    CHECK(control_apply_command(&c, &clear, 2, 1, &detail) == PB_ACK_ESTOP_ACTIVE, "open");
+    control_contacts(&c, true);
+    CHECK(c.estop_latched && !c.armed, "no auto resume");
+    arm.command_flags |= PB_CMD_FLAG_CLEAR_ESTOP;
+    CHECK(control_apply_command(&c, &arm, 3, 2, &detail) == PB_ACK_ESTOP_ACTIVE, "separate reset");
+    CHECK(control_apply_command(&c, &clear, 4, 3, &detail) == PB_ACK_OK, "reset");
+    CHECK(!c.estop_latched && !c.armed, "idle");
+}
+
 static void test_estop_priority(void)
 {
     ctrl_state_t c = make_ctrl(0);
@@ -1889,6 +1909,7 @@ int main(int argc, char **argv)
     RUN_CASE(test_boot_defaults);
     RUN_CASE(test_unarmed_restrictions);
     RUN_CASE(test_arm_clamps_kinematics_and_suspension);
+    RUN_CASE(test_contact_trip);
     RUN_CASE(test_estop_priority);
     RUN_CASE(test_link_timeout_and_rearm);
     RUN_CASE(test_environment_and_tilt_faults);

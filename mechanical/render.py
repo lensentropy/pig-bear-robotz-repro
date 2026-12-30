@@ -131,7 +131,9 @@ def preview(vehicle,unit):
             if n.startswith(('FL_','FR_','RL_','RR_','dock','pad_','deck','post','landing','tag','sensor','scan','lidar')):
                 continue
             if n.startswith(('roof','cover_screw','stop_')):
-                dz=216
+                dz=267
+            elif n.startswith('aux_'):
+                dz=174
             elif n=='cover' or n.startswith(('lamp_','grommet','ring','mesh','rail')):
                 dz=100
             elif n.startswith(('blue','green','purple')):
@@ -139,4 +141,4 @@ def preview(vehicle,unit):
             else:
                 dz=0
             items.append((n,q.translate((0,0,dz)),c,g))
-        render(items,'enclosure',[0,0,315],[.9,-1.72,1.28],654,(1750,1570))
+        render(items,'enclosure',[0,0,329],[.85,-1.8,1.12],665,(1750,1780))

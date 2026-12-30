@@ -1,0 +1,13 @@
+board,x_mm,y_mm,thread,depth_from_underside_mm
+wine-bus,-187.401,-18.161,M3,4
+wine-bus,-187.401,18.161,M3,4
+wine-bus,-120.599,-18.161,M3,4
+wine-bus,-120.599,18.161,M3,4
+motion-interface,-97.401,-18.161,M3,4
+motion-interface,-97.401,18.161,M3,4
+motion-interface,-30.599,-18.161,M3,4
+motion-interface,-30.599,18.161,M3,4
+amber-height,-5.241,-15.621,M3,4
+amber-height,-5.241,15.621,M3,4
+amber-height,41.241,-15.621,M3,4
+amber-height,41.241,15.621,M3,4

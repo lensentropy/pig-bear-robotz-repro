@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 INC = ROOT / "include"
 LDSCRIPT = ROOT / "ldscripts" / "STM32F103VET6.ld"
-BUILD = ROOT / "build"
+REV_G = "--rev-g" in sys.argv[1:]
+BUILD = ROOT / "build" / "rev-g" if REV_G else ROOT / "build"
 OBJ = BUILD / "obj"
 
 TARGET_FLAGS = [
@@ -44,6 +45,9 @@ TARGET_FLAGS = [
     "-Wextra",
     "-I", str(INC),
 ]
+
+if REV_G:
+    TARGET_FLAGS.extend(["-DPIGBEAR_ADS1015_ENABLE=1", "-DPIGBEAR_CONTACTS=1"])
 
 SOURCES = [
     "startup_stm32f103vet6.c",

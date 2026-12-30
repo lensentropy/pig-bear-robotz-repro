@@ -1,0 +1,20 @@
+{
+  "components": 25,
+  "pads": 52,
+  "vias": 8,
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798650805772
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "schematic": []
+}

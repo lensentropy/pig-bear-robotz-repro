@@ -37,6 +37,12 @@
 #define BOARD_PIN_USB_DM        11u   /* PA11 */
 #define BOARD_PIN_USB_DP        12u   /* PA12 */
 /* CAN1 remapped: PB9 TX / PB8 RX, SN65HVD230 3.3 V transceiver */
+#ifndef PIGBEAR_CONTACTS
+#define PIGBEAR_CONTACTS 0
+#endif
+#define BOARD_PIN_STOP_N  0u
+#define BOARD_PIN_READY_N 1u
+
 #define BOARD_PIN_CAN1_TX       9u    /* PB9 */
 #define BOARD_PIN_CAN1_RX       8u    /* PB8 */
 /* I2C1: MPU6050 */
@@ -95,7 +101,11 @@
 
 /* I2C / UART / CAN configuration */
 #define BOARD_I2C1_HZ           100000u
+#if defined(PIGBEAR_ADS1015_ENABLE) && PIGBEAR_ADS1015_ENABLE
+#define BOARD_I2C2_HZ           400000u
+#else
 #define BOARD_I2C2_HZ           100000u
+#endif
 #define BOARD_USART1_BAUD       115200u
 #define BOARD_USART2_BAUD       9600u
 #define BOARD_CAN1_BITRATE      500000u

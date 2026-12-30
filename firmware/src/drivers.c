@@ -22,6 +22,7 @@
 #define GPIOA_BASE       0x40010800u
 #define GPIOB_BASE       0x40010C00u
 #define GPIOC_BASE       0x40011000u
+#define GPIOE_BASE       0x40011800u
 #define USART1_BASE      0x40013800u
 #define USART2_BASE      0x40004400u
 #define I2C1_BASE        0x40005400u
@@ -171,6 +172,9 @@ static void clock_init(void)
                    (1u << 9) | (1u << 12) | (1u << 14);           /* ADC1 SPI1 USART1 */
     RCC_APB1ENR |= (1u << 1) | (1u << 17) | (1u << 21) | (1u << 22) |
                    (1u << 25) | (1u << 27) | (1u << 28);          /* TIM3 USART2 I2C1 I2C2 CAN1 BKP PWR */
+#if PIGBEAR_CONTACTS
+    RCC_APB2ENR |= (1u << 6);
+#endif
     (void)RCC_APB2ENR;
     (void)RCC_APB1ENR;
 }
@@ -238,6 +242,12 @@ static void gpio_init_all(void)
     gpio_mode(GPIOC_BASE, BOARD_PIN_SUSP_RL, 0xBu);
     gpio_mode(GPIOC_BASE, BOARD_PIN_SUSP_RR, 0xBu);
 
+#if PIGBEAR_CONTACTS
+    gpio_set(GPIOE_BASE, BOARD_PIN_STOP_N);
+    gpio_set(GPIOE_BASE, BOARD_PIN_READY_N);
+    gpio_mode(GPIOE_BASE, BOARD_PIN_STOP_N, 0x8u);
+    gpio_mode(GPIOE_BASE, BOARD_PIN_READY_N, 0x8u);
+#endif
     /* Keys PB12 / PB13 input pull-up */
     gpio_mode(GPIOB_BASE, BOARD_PIN_KEY1, 0x8u);
     gpio_mode(GPIOB_BASE, BOARD_PIN_KEY2, 0x8u);
@@ -368,12 +378,19 @@ bool hw_uart1_tx_busy(void)
 #define I2C_CR1_START   0x0100u
 #define I2C_CR1_STOP    0x0200u
 #define I2C_CR1_ACK     0x0400u
+#define I2C_CR1_POS     0x0800u
+#define I2C_CR1_SWRST   0x8000u
 #define I2C_SR1_SB      0x0001u
 #define I2C_SR1_ADDR    0x0002u
 #define I2C_SR1_BTF     0x0004u
 #define I2C_SR1_RXNE    0x0040u
 #define I2C_SR1_TXE     0x0080u
+#define I2C_SR1_BERR    0x0100u
+#define I2C_SR1_ARLO    0x0200u
 #define I2C_SR1_AF      0x0400u
+#define I2C_SR1_OVR     0x0800u
+#define I2C_SR1_ERRORS  (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_AF | I2C_SR1_OVR)
+#define I2C_CCR_FS      0x8000u
 #define I2C_SPIN        150000u
 
 static uint32_t i2c_base(uint8_t bus)
@@ -384,7 +401,11 @@ static uint32_t i2c_base(uint8_t bus)
 static bool i2c_wait(uint32_t base, uint32_t mask)
 {
     for (uint32_t t = 0; t < I2C_SPIN; ++t) {
-        if (REG32(base + 0x14u) & mask) {
+        const uint32_t sr1 = REG32(base + 0x14u);
+        if (sr1 & I2C_SR1_ERRORS) {
+            return false;
+        }
+        if (sr1 & mask) {
             return true;
         }
     }
@@ -393,14 +414,34 @@ static bool i2c_wait(uint32_t base, uint32_t mask)
 
 static void i2c_init_bus(uint32_t base)
 {
-    REG32(base + 0x00u) &= ~I2C_CR1_PE;
-    REG32(base + 0x04u) = s_pclk1_hz / 1000000u;             /* FREQ in MHz (36) */
-    uint32_t ccr = s_pclk1_hz / (2u * BOARD_I2C1_HZ);        /* Sm 100 kHz */
-    if (ccr < 4u) {
-        ccr = 4u;
+    const uint32_t pclk = s_pclk1_hz;
+    uint32_t target = (base == I2C2_BASE) ? BOARD_I2C2_HZ : BOARD_I2C1_HZ;
+    bool fast = false;
+    uint32_t ccr = 0u;
+    uint32_t trise = 0u;
+
+    if (target > 100000u && pclk >= 4000000u) {
+        ccr = pclk / (3u * target);
+        if (ccr >= 4u) {
+            fast = true;
+        }
     }
+    if (fast) {
+        ccr |= I2C_CCR_FS;
+        trise = ((pclk / 1000000u) * 300u) / 1000u + 1u;
+    } else {
+        target = 100000u;
+        ccr = pclk / (2u * target);
+        if (ccr < 4u) {
+            ccr = 4u;
+        }
+        trise = (pclk / 1000000u) + 1u;
+    }
+
+    REG32(base + 0x00u) &= ~I2C_CR1_PE;
+    REG32(base + 0x04u) = pclk / 1000000u;
     REG32(base + 0x1Cu) = ccr;
-    REG32(base + 0x20u) = (s_pclk1_hz / 1000000u) + 1u;      /* TRISE */
+    REG32(base + 0x20u) = trise;
     REG32(base + 0x00u) = I2C_CR1_PE | I2C_CR1_ACK;
 }
 
@@ -409,27 +450,63 @@ static void i2c_stop(uint32_t base)
     REG32(base + 0x00u) |= I2C_CR1_STOP;
 }
 
-static void i2c_clear_af(uint32_t base)
+static void i2c_clear_errors(uint32_t base)
 {
-    REG32(base + 0x14u) &= ~I2C_SR1_AF;
+    REG32(base + 0x14u) &= ~I2C_SR1_ERRORS;
+}
+
+static void i2c_clear_addr(uint32_t base)
+{
+    (void)REG32(base + 0x14u);
+    (void)REG32(base + 0x18u);
 }
 
 static bool i2c_wait_idle(uint32_t base)
 {
     for (uint32_t t = 0; t < I2C_SPIN; ++t) {
         if (!(REG32(base + 0x18u) & 0x0002u)) { /* SR2 BUSY */
+            (void)REG32(base + 0x14u);
+            REG32(base + 0x00u) =
+                (REG32(base + 0x00u) & ~(I2C_CR1_POS | I2C_CR1_START)) | I2C_CR1_ACK;
             return true;
         }
     }
     return false;
 }
 
-/* Issues START + address.  For a single-byte read, ACK must be cleared
- * before ADDR is cleared (STM32F1 RM0008 master-receiver sequence); the
- * caller then only has to program STOP, wait RXNE and read DR. */
-static bool i2c_start(uint32_t base, uint8_t addr7, bool read, bool single_read)
+static void i2c_reset_bus(uint32_t base)
+{
+    REG32(base + 0x00u) |= I2C_CR1_SWRST;
+    REG32(base + 0x00u) &= ~I2C_CR1_SWRST;
+    i2c_init_bus(base);
+}
+
+static bool i2c_abort(uint32_t base)
 {
     uint32_t cr1 = REG32(base + 0x00u);
+    cr1 &= ~(I2C_CR1_START | I2C_CR1_ACK | I2C_CR1_POS);
+    cr1 |= I2C_CR1_STOP;
+    REG32(base + 0x00u) = cr1;
+    i2c_clear_errors(base);
+    (void)i2c_wait_idle(base);
+    i2c_reset_bus(base);
+    return false;
+}
+
+static bool i2c_finish(uint32_t base)
+{
+    if (i2c_wait_idle(base)) {
+        return true;
+    }
+    i2c_reset_bus(base);
+    return false;
+}
+
+/* Issues START + address and leaves ADDR set for the caller. */
+static bool i2c_start(uint32_t base, uint8_t addr7, bool read)
+{
+    uint32_t cr1 = REG32(base + 0x00u);
+    cr1 &= ~(I2C_CR1_POS | I2C_CR1_STOP);
     cr1 |= I2C_CR1_START | I2C_CR1_ACK;
     REG32(base + 0x00u) = cr1;
     if (!i2c_wait(base, I2C_SR1_SB)) {
@@ -437,24 +514,7 @@ static bool i2c_start(uint32_t base, uint8_t addr7, bool read, bool single_read)
         return false;
     }
     REG32(base + 0x10u) = (uint32_t)(((uint32_t)addr7 << 1) | (read ? 1u : 0u));
-    for (uint32_t t = 0; t < I2C_SPIN; ++t) {
-        const uint32_t sr1 = REG32(base + 0x14u);
-        if (sr1 & I2C_SR1_AF) {
-            i2c_clear_af(base);
-            return false;
-        }
-        if (sr1 & I2C_SR1_ADDR) {
-            if (single_read) {
-                /* NACK this byte: clear ACK before clearing ADDR. */
-                REG32(base + 0x00u) &= ~I2C_CR1_ACK;
-            }
-            /* Clear ADDR by reading SR1 then SR2. */
-            (void)REG32(base + 0x14u);
-            (void)REG32(base + 0x18u);
-            return true;
-        }
-    }
-    return false;
+    return i2c_wait(base, I2C_SR1_ADDR);
 }
 
 static bool i2c_write_bytes(uint32_t base, const uint8_t *data, uint8_t len)
@@ -463,60 +523,113 @@ static bool i2c_write_bytes(uint32_t base, const uint8_t *data, uint8_t len)
         if (!i2c_wait(base, I2C_SR1_TXE)) {
             return false;
         }
-        if (REG32(base + 0x14u) & I2C_SR1_AF) {
-            i2c_clear_af(base);
+        REG32(base + 0x10u) = data[i];
+    }
+    return i2c_wait(base, I2C_SR1_BTF);
+}
+
+#if defined(__arm__) || defined(__thumb__)
+static inline uint32_t i2c_lock(void)
+{
+    uint32_t mask;
+    __asm volatile("mrs %0, primask\n cpsid i" : "=r"(mask) :: "memory");
+    return mask;
+}
+
+static inline void i2c_unlock(uint32_t mask)
+{
+    __asm volatile("msr primask, %0" :: "r"(mask) : "memory");
+}
+
+#else
+static inline uint32_t i2c_lock(void) { return 0u; }
+static inline void i2c_unlock(uint32_t mask) { (void)mask; }
+#endif
+
+static bool i2c_read_one(uint32_t base, uint8_t *data)
+{
+    REG32(base + 0x00u) = REG32(base + 0x00u) & ~(I2C_CR1_ACK | I2C_CR1_POS);
+    const uint32_t irq = i2c_lock();
+    i2c_clear_addr(base);
+    REG32(base + 0x00u) |= I2C_CR1_STOP;
+    i2c_unlock(irq);
+    if (!i2c_wait(base, I2C_SR1_RXNE)) {
+        return false;
+    }
+    *data = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    return true;
+}
+
+static bool i2c_read_two(uint32_t base, uint8_t *data)
+{
+    uint32_t cr1 = REG32(base + 0x00u);
+    REG32(base + 0x00u) = cr1 | I2C_CR1_POS;
+    uint32_t irq = i2c_lock();
+    i2c_clear_addr(base);
+    REG32(base + 0x00u) &= ~I2C_CR1_ACK;
+    i2c_unlock(irq);
+    if (!i2c_wait(base, I2C_SR1_BTF)) {
+        return false;
+    }
+    irq = i2c_lock();
+    REG32(base + 0x00u) |= I2C_CR1_STOP;
+    data[0] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    i2c_unlock(irq);
+    if (!i2c_wait(base, I2C_SR1_RXNE)) {
+        return false;
+    }
+    data[1] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    REG32(base + 0x00u) &= ~I2C_CR1_POS;
+    return true;
+}
+
+static bool i2c_read_many(uint32_t base, uint8_t *data, uint8_t len)
+{
+    uint32_t cr1 = REG32(base + 0x00u);
+    cr1 &= ~I2C_CR1_POS;
+    cr1 |= I2C_CR1_ACK;
+    REG32(base + 0x00u) = cr1;
+    i2c_clear_addr(base);
+
+    uint8_t i = 0u;
+    while ((uint8_t)(len - i) > 3u) {
+        if (!i2c_wait(base, I2C_SR1_RXNE)) {
             return false;
         }
-        REG32(base + 0x10u) = data[i];
+        data[i++] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
     }
     if (!i2c_wait(base, I2C_SR1_BTF)) {
         return false;
     }
-    if (REG32(base + 0x14u) & I2C_SR1_AF) {
-        i2c_clear_af(base);
+    cr1 = REG32(base + 0x00u) & ~I2C_CR1_ACK;
+    REG32(base + 0x00u) = cr1;
+    data[i++] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    if (!i2c_wait(base, I2C_SR1_BTF)) {
         return false;
     }
+    const uint32_t irq = i2c_lock();
+    REG32(base + 0x00u) |= I2C_CR1_STOP;
+    data[i++] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    i2c_unlock(irq);
+    if (!i2c_wait(base, I2C_SR1_RXNE)) {
+        return false;
+    }
+    data[i] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
     return true;
 }
 
-/* Master receiver for len >= 1.  len == 1 expects i2c_start(..., true) to
- * have NACKed the byte already; len >= 2 uses the BTF/2-byte tail sequence. */
 static bool i2c_read_bytes(uint32_t base, uint8_t *data, uint8_t len)
 {
     if (data == NULL || len == 0u) {
         return false;
     }
     if (len == 1u) {
-        uint32_t cr1 = REG32(base + 0x00u);
-        cr1 &= ~I2C_CR1_ACK;
-        cr1 |= I2C_CR1_STOP;
-        REG32(base + 0x00u) = cr1;
-        if (!i2c_wait(base, I2C_SR1_RXNE)) {
-            return false;
-        }
-        data[0] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
-        return true;
+        return i2c_read_one(base, data);
     }
-    for (uint8_t i = 0; i + 2u < len; ++i) {
-        if (!i2c_wait(base, I2C_SR1_RXNE)) {
-            return false;
-        }
-        data[i] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
+    if (len == 2u) {
+        return i2c_read_two(base, data);
     }
-    /* Two bytes remain: wait until DR and shift register are both full. */
-    if (!i2c_wait(base, I2C_SR1_BTF)) {
-        return false;
-    }
-    uint32_t cr1 = REG32(base + 0x00u);
-    cr1 &= ~I2C_CR1_ACK;
-    cr1 |= I2C_CR1_STOP;
-    REG32(base + 0x00u) = cr1;
-    data[len - 2u] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
-    if (!i2c_wait(base, I2C_SR1_RXNE)) {
-        return false;
-    }
-    data[len - 1u] = (uint8_t)(REG32(base + 0x10u) & 0xFFu);
-    return true;
+    return i2c_read_many(base, data, len);
 }
 
 bool hw_i2c_write(uint8_t bus, uint8_t addr7, const uint8_t *data, uint8_t len)
@@ -525,13 +638,16 @@ bool hw_i2c_write(uint8_t bus, uint8_t addr7, const uint8_t *data, uint8_t len)
         return false;
     }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, false, false);
+    bool ok = i2c_start(base, addr7, false);
     if (ok) {
+        i2c_clear_addr(base);
         ok = i2c_write_bytes(base, data, len);
     }
+    if (!ok) {
+        return i2c_abort(base);
+    }
     i2c_stop(base);
-    const bool idle_ok = i2c_wait_idle(base);
-    return ok && idle_ok;
+    return i2c_finish(base);
 }
 
 bool hw_i2c_read(uint8_t bus, uint8_t addr7, uint8_t *data, uint8_t len)
@@ -540,15 +656,14 @@ bool hw_i2c_read(uint8_t bus, uint8_t addr7, uint8_t *data, uint8_t len)
         return false;
     }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, true, len == 1u);
+    bool ok = i2c_start(base, addr7, true);
     if (ok) {
         ok = i2c_read_bytes(base, data, len);
     }
     if (!ok) {
-        i2c_stop(base);
+        return i2c_abort(base);
     }
-    const bool idle_ok = i2c_wait_idle(base);
-    return ok && idle_ok;
+    return i2c_finish(base);
 }
 
 bool hw_i2c_write_read(uint8_t bus, uint8_t addr7, const uint8_t *tx, uint8_t tx_len,
@@ -558,21 +673,21 @@ bool hw_i2c_write_read(uint8_t bus, uint8_t addr7, const uint8_t *tx, uint8_t tx
         return false;
     }
     const uint32_t base = i2c_base(bus);
-    bool ok = i2c_start(base, addr7, false, false);
+    bool ok = i2c_start(base, addr7, false);
     if (ok) {
+        i2c_clear_addr(base);
         ok = i2c_write_bytes(base, tx, tx_len);
     }
     if (ok) {
-        ok = i2c_start(base, addr7, true, rx_len == 1u); /* repeated START */
+        ok = i2c_start(base, addr7, true);
     }
     if (ok) {
         ok = i2c_read_bytes(base, rx, rx_len);
     }
     if (!ok) {
-        i2c_stop(base);
+        return i2c_abort(base);
     }
-    const bool idle_ok = i2c_wait_idle(base);
-    return ok && idle_ok;
+    return i2c_finish(base);
 }
 
 /* ---- ADC1 ----------------------------------------------------------------- */
@@ -676,6 +791,16 @@ void hw_gpio_misc_init(void)
     /* Pin directions are configured in gpio_init_all(); nothing else to do. */
 }
 
+bool hw_contacts_closed(void)
+{
+#if PIGBEAR_CONTACTS
+    const uint32_t mask = (1u << BOARD_PIN_STOP_N) | (1u << BOARD_PIN_READY_N);
+    return (REG32(GPIOE_BASE + GPIO_IDR) & mask) == 0u;
+#else
+    return true;
+#endif
+}
+
 bool hw_key_pressed(uint8_t key)
 {
     if (key == 1u) {
@@ -700,7 +825,7 @@ void hw_led_set(bool on)
 void hw_can1_init(void)
 {
     /* AFIO_MAPR CAN_REMAP[1:0] = 10: CAN_RX=PB8, CAN_TX=PB9 */
-    AFIO_MAPR = (AFIO_MAPR & ~(3u << 14)) | (2u << 14);
+    AFIO_MAPR = (AFIO_MAPR & ~(3u << 13)) | (2u << 13);
 
     CAN_MCR &= ~(1u << 1); /* exit sleep */
     CAN_MCR |= (1u << 0);  /* enter initialization */

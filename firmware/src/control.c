@@ -439,6 +439,19 @@ static bool command_has_motion(const pb_command_t *cmd)
     return false;
 }
 
+void control_contacts(ctrl_state_t *c, bool closed)
+{
+    c->contact_open = !closed;
+    if (!closed) {
+        if (!c->contact_trip) {
+            push_event(c, PB_EVT_LEVEL_ERROR, PB_EVT_ESTOP, 1);
+        }
+        c->contact_trip = true;
+        c->estop_latched = true;
+        enter_safe_stop(c, CTRL_MODE_ESTOP);
+    }
+}
+
 pb_ack_status_t control_apply_command(ctrl_state_t *c, const pb_command_t *cmd,
                                       uint8_t seq, uint32_t now_ms, uint8_t *detail)
 {
@@ -486,6 +499,11 @@ pb_ack_status_t control_apply_command(ctrl_state_t *c, const pb_command_t *cmd,
 
     /* Leaving ESTOP requires an explicit clear_estop flag on a non-ESTOP command. */
     if (cmd->command_flags & PB_CMD_FLAG_CLEAR_ESTOP) {
+        if (c->contact_open || (c->contact_trip && ((cmd->command_flags & PB_CMD_FLAG_ARM) ||
+                                                    cmd->mode_target != PB_MODE_IDLE))) {
+            return PB_ACK_ESTOP_ACTIVE;
+        }
+        c->contact_trip = false;
         c->estop_latched = false;
     }
     if (c->estop_latched) {

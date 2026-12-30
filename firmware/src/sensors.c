@@ -11,6 +11,12 @@
 static bool s_mpu_present = false;
 static bool s_sht30_started = false;
 
+enum {
+    ADS1015_ST_START = 0,
+    ADS1015_ST_WAIT,
+    ADS1015_ST_READ
+};
+
 /* ---- pure conversions ----------------------------------------------------- */
 float sensors_mpu_accel_to_g(int16_t raw)
 {
@@ -113,6 +119,34 @@ float sensors_mq2_ppm_from_rs(float rs_ohm, float r0_ohm)
         return 1000000.0f;
     }
     return ppm;
+}
+
+uint16_t sensors_ads1015_config_word(uint8_t channel, bool rate_1600sps)
+{
+    if (channel > 3u) {
+        return 0u;
+    }
+    const uint16_t mux = (uint16_t)((4u + channel) << 12);
+    const uint16_t pga = (uint16_t)(1u << 9);    /* +-4.096 V */
+    const uint16_t mode = (uint16_t)(1u << 8);   /* single-shot */
+    const uint16_t dr = (uint16_t)((rate_1600sps ? 4u : 6u) << 5);
+    return (uint16_t)(0x8000u | mux | pga | mode | dr | 0x0003u);
+}
+
+bool sensors_ads1015_decode_height(uint16_t raw, float *height_mm)
+{
+    if (height_mm == NULL || (raw & 0x8000u) != 0u) {
+        return false;
+    }
+    const float mv = (float)(raw >> 4) * SENSORS_ADS1015_LSB_MV;
+    if (!(mv >= SENSORS_ADS1015_VMIN_MV && mv <= SENSORS_ADS1015_VMAX_MV)) {
+        return false;
+    }
+    *height_mm = SENSORS_ADS1015_HMIN_MM +
+                 (mv - SENSORS_ADS1015_VMIN_MV) *
+                     (SENSORS_ADS1015_HMAX_MM - SENSORS_ADS1015_HMIN_MM) /
+                     (SENSORS_ADS1015_VMAX_MV - SENSORS_ADS1015_VMIN_MV);
+    return true;
 }
 
 /* ---- hardware access ------------------------------------------------------ */
@@ -238,5 +272,106 @@ bool sensors_read_gas_battery(sensors_sample_t *s)
     s->gas_ppm = sensors_mq2_ppm_from_rs(rs, BOARD_MQ2_R0_OHM);
     s->battery_mv = sensors_battery_mv_from_adc(vbat_raw, BOARD_ADC_VREF_MV, BOARD_VBAT_DIVIDER);
     s->battery_ok = true;
+    return true;
+}
+
+void sensors_ads1015_init(sensors_ads1015_t *d)
+{
+    if (d == NULL) {
+        return;
+    }
+    memset(d, 0, sizeof(*d));
+    d->state = ADS1015_ST_START;
+}
+
+static void ads1015_fail(sensors_ads1015_t *d, uint32_t now_ms)
+{
+    d->valid = false;
+    d->state = ADS1015_ST_START;
+    d->channel = 0u;
+    d->retry_at_ms = now_ms + SENSORS_ADS1015_RETRY_DELAY_MS;
+}
+
+bool sensors_ads1015_poll(sensors_ads1015_t *d, uint32_t now_ms)
+{
+    if (d == NULL || (int32_t)(now_ms - d->retry_at_ms) < 0) {
+        return false;
+    }
+    if (d->state == ADS1015_ST_START) {
+        const uint16_t cfg = sensors_ads1015_config_word(
+            d->channel, PIGBEAR_ADS1015_1600SPS != 0);
+        const uint8_t cmd[3] = {
+            SENSORS_ADS1015_REG_CFG, (uint8_t)(cfg >> 8), (uint8_t)(cfg & 0xFFu)};
+        if (cfg == 0u ||
+            !hw_i2c_write(SENSORS_ADS1015_BUS, SENSORS_ADS1015_I2C_ADDR7, cmd, 3u)) {
+            ads1015_fail(d, now_ms);
+            return false;
+        }
+        d->conv_start_ms = now_ms;
+        d->state = ADS1015_ST_WAIT;
+        return false;
+    }
+    if (d->state == ADS1015_ST_WAIT) {
+        const uint32_t elapsed = (uint32_t)(now_ms - d->conv_start_ms);
+        if (elapsed < SENSORS_ADS1015_CONV_WAIT_MS) {
+            return false;
+        }
+        if (elapsed > SENSORS_ADS1015_CONV_TIMEOUT_MS) {
+            ads1015_fail(d, now_ms);
+            return false;
+        }
+        const uint8_t reg = SENSORS_ADS1015_REG_CFG;
+        uint8_t rx[2];
+        if (!hw_i2c_write_read(SENSORS_ADS1015_BUS, SENSORS_ADS1015_I2C_ADDR7,
+                               &reg, 1u, rx, 2u)) {
+            ads1015_fail(d, now_ms);
+            return false;
+        }
+        if (!((((uint16_t)rx[0] << 8) | rx[1]) & 0x8000u)) {
+            return false;
+        }
+        d->state = ADS1015_ST_READ;
+    }
+    if (d->state == ADS1015_ST_READ) {
+        const uint8_t reg = SENSORS_ADS1015_REG_CONV;
+        uint8_t rx[2];
+        if (!hw_i2c_write_read(SENSORS_ADS1015_BUS, SENSORS_ADS1015_I2C_ADDR7,
+                               &reg, 1u, rx, 2u)) {
+            ads1015_fail(d, now_ms);
+            return false;
+        }
+        const uint16_t raw = (uint16_t)(((uint16_t)rx[0] << 8) | rx[1]);
+        float h = 0.0f;
+        if (!sensors_ads1015_decode_height(raw, &h)) {
+            ads1015_fail(d, now_ms);
+            return false;
+        }
+        d->next_mm[d->channel] = h;
+        d->channel++;
+        d->state = ADS1015_ST_START;
+        if (d->channel >= 4u) {
+            d->channel = 0u;
+            for (unsigned i = 0; i < 4u; ++i) {
+                d->heights_mm[i] = d->next_mm[i];
+            }
+            d->frame_ms = now_ms;
+            d->valid = true;
+            return true;
+        }
+        return false;
+    }
+    ads1015_fail(d, now_ms);
+    return false;
+}
+
+bool sensors_ads1015_get(const sensors_ads1015_t *d, uint32_t now_ms, float heights_mm[4])
+{
+    if (d == NULL || heights_mm == NULL || !d->valid ||
+        (uint32_t)(now_ms - d->frame_ms) > SENSORS_ADS1015_FRAME_MAX_AGE_MS) {
+        return false;
+    }
+    for (unsigned i = 0; i < 4u; ++i) {
+        heights_mm[i] = d->heights_mm[i];
+    }
     return true;
 }

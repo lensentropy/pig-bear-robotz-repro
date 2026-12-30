@@ -133,6 +133,8 @@ typedef struct {
     ctrl_mode_t mode;
     bool armed;
     bool estop_latched;
+    bool contact_open;
+    bool contact_trip;
     bool has_command;
     bool link_timed_out;
     uint32_t last_cmd_ms;
@@ -211,6 +213,7 @@ void control_diff_kinematics(float linear_mps, float angular_rps,
 
 /* ---- lifecycle & inputs --------------------------------------------------- */
 void control_init(ctrl_state_t *c, uint32_t now_ms);
+void control_contacts(ctrl_state_t *c, bool closed);
 void control_set_imu(ctrl_state_t *c, float ax_g, float ay_g, float az_g,
                      float gyro_roll_dps, float gyro_pitch_dps, float gyro_yaw_dps,
                      bool valid);

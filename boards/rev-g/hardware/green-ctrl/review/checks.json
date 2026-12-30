@@ -1,0 +1,32 @@
+{
+  "components": 69,
+  "pads": 213,
+  "vias": 95,
+  "reopened": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1798649893222
+    },
+    "rat": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "schematic": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "ffe6a7df6d5b2cde",
+          "sheet": "2e728dd13f8268ed",
+          "name": "LED_STAT($2I34)"
+        }
+      ]
+    }
+  ]
+}

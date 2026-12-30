@@ -5,7 +5,7 @@ from dock import POSTS
 from suspension import FOOT
 
 def board_data(folder):
-    src=HERE.parent/'boards'/'rev-e'/'hardware'/folder/'exports'
+    src=HERE.parent/'boards'/'rev-g'/'hardware'/folder/'exports'
     with zipfile.ZipFile(next(src.glob('*GERBER.zip'))) as z:
         dr=z.read('Drill_NPTH_Through.DRL').decode()
         path=z.read('Gerber_BoardOutlineLayer.GKO').decode()
@@ -30,6 +30,23 @@ def electronics(kit,holes):
 def enclosure(kit,holes):
     shell=box(0,0,221,446,124,76,14).cut(box(0,0,221,441,119,80,11.5))
     top=box(0,0,262,448,126,6,15).edges('>Z').chamfer(1.4)
+    aux_holes=[]
+    for board,x,color in [('wine-bus',-154,'86384e'),('motion-interface',-64,'20757b'),('amber-height',18,'bc721e')]:
+        l,w,pts=board_data(board)
+        pos=[(dx,-dy) for dx,dy in pts]
+        pcb=box(0,0,0,l,w,1.6,2.4892).faces('>Z').workplane().pushPoints(pos).hole(3.2004)
+        kit.add('aux_'+board,pcb.translate((x,0,246.2)),color)
+        for i,(dx,dy) in enumerate(pos):
+            px=round(x+dx,4)
+            tag=f'aux_{board}_{i}'
+            aux_holes.append([board,px,dy,'M3',4])
+            top=top.cut(tube(px,dy,258,263,1.5))
+            kit.add(tag+'_post',tube(px,dy,247,259,2.6,1.5),silver)
+            kit.add(tag+'_stud',tube(px,dy,255,262.5,1.5),steel)
+            bolt=screw(0,0,0,3,8).rotate((0,0,0),(1,0,0),180)
+            kit.add(tag+'_screw',bolt.translate((px,dy,245.4)),steel)
+    with (OUT/'roof_drill.csv').open('w',newline='') as f:
+        csv.writer(f).writerows([('board','x_mm','y_mm','thread','depth_from_underside_mm'),*aux_holes])
     for j,x in enumerate([-201,20,201]):
         for s in [-1,1]:
             label=f'{j}_{s}'
