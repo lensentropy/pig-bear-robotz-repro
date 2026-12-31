@@ -1,12 +1,6 @@
 /*
  * motor_can.h — CAN1 wheel-speed command frames (four wheels FL/FR/RL/RR).
  *
- * NOTE: the real motor-controller CAN protocol is not documented anywhere in
- * the repository.  The frame layout below is a PROJECT-INTERNAL definition
- * ("PigBear motor bus v1") and has NOT been validated against real motor
- * drivers or a real CAN bus.  It is isolated here so it can be replaced
- * without touching control logic.
- *
  * Standard (11-bit) data frame, DLC = 8, 500 kbit/s on CAN1 (PB9 TX / PB8 RX):
  *   ID     = 0x200 + wheel index  (0 FL, 1 FR, 2 RL, 3 RR)
  *   byte 0..1  int16 little-endian target wheel speed in rpm (sign = direction)

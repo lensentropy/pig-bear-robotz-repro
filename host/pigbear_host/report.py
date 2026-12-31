@@ -251,34 +251,41 @@ def build_html_report(
 <style>
   :root {{ color-scheme: light; }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; background: #eef2f7; color: #0f172a; font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; }}
+  body {{ margin: 0; background: #fff; color: #0f172a; font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; }}
   .page {{ max-width: 1120px; margin: 0 auto; padding: 28px 24px 48px; }}
-  header {{ background: linear-gradient(120deg, #0f172a, #1e3a5f); color: #f8fafc; border-radius: 14px; padding: 24px 28px; }}
+  header {{ border-bottom: 2px solid #254953; padding: 8px 0 18px; }}
   header h1 {{ margin: 0 0 6px; font-size: 26px; letter-spacing: 0.5px; }}
-  header .sub {{ color: #cbd5e1; font-size: 13px; }}
+  header .sub {{ color: #496069; font-size: 13px; }}
   .cards {{ display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 18px 0; }}
-  .card {{ background: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(15,23,42,.08); border: 1px solid #e2e8f0; }}
+  .card {{ background: #fff; border-radius: 2px; padding: 12px 14px; border: 1px solid #e2e8f0; }}
   .card .k {{ color: #64748b; font-size: 11px; }}
   .card .v {{ font-size: 19px; font-weight: 700; margin-top: 4px; color: #0f172a; }}
-  section {{ background: #fff; border-radius: 12px; padding: 18px 20px; margin: 16px 0; box-shadow: 0 1px 3px rgba(15,23,42,.08); border: 1px solid #e2e8f0; }}
-  section h2 {{ margin: 0 0 12px; font-size: 16px; color: #0f172a; border-left: 4px solid #0ea5e9; padding-left: 8px; }}
+  section {{ background: #fff; border-radius: 2px; padding: 18px 20px; margin: 16px 0; border: 1px solid #e2e8f0; }}
+  section h2 {{ margin: 0 0 12px; font-size: 16px; color: #0f172a; border-left: 4px solid #285e69; padding-left: 8px; }}
   table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; }}
   th {{ text-align: left; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #e2e8f0; background: #f8fafc; }}
   td {{ padding: 6px 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }}
   .mono {{ font-family: Consolas, "Courier New", monospace; font-size: 12px; }}
-  .badge {{ display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; }}
+  .badge {{ display: inline-block; border-radius: 2px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; }}
   .badge.info {{ background: #e0f2fe; color: #0369a1; }}
   .badge.warning {{ background: #fef3c7; color: #b45309; }}
   .badge.error {{ background: #fee2e2; color: #b91c1c; }}
   .empty {{ color: #94a3b8; text-align: center; padding: 16px !important; }}
   .charts {{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }}
-  .chart {{ border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fbfdff; }}
+  .chart {{ border: 1px solid #e2e8f0; border-radius: 2px; padding: 10px 12px; background: #fbfdff; }}
   .chart-title {{ font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }}
   .chart-now {{ float: right; color: #0f766e; font-weight: 600; }}
   .kv {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 18px; font-size: 12.5px; }}
   .kv div span {{ color: #64748b; display: inline-block; min-width: 86px; }}
-  footer {{ color: #64748b; font-size: 11.5px; margin-top: 18px; line-height: 1.7; }}
-  @media print {{ body {{ background: #fff; }} section, .card {{ box-shadow: none; }} }}
+  .page {{ font-variant-numeric: tabular-nums; }}
+  section {{ overflow-x: auto; }}
+  @media (max-width: 950px) {{ .cards, .kv {{ grid-template-columns: repeat(2, 1fr); }} }}
+  @media (max-width: 680px) {{ .charts, .kv {{ grid-template-columns: 1fr; }} .page {{ padding: 12px; }} }}
+  @media print {{
+    .page {{ padding: 0; }} section {{ overflow: visible; padding: 8px 0; border: none; }}
+    .chart, .card, tr, .kv {{ break-inside: avoid; }} h2 {{ break-after: avoid; }}
+    .cards {{ grid-template-columns: repeat(3, 1fr); }} td {{ overflow-wrap: anywhere; }}
+  }}
 </style>
 </head>
 <body>
@@ -299,9 +306,9 @@ def build_html_report(
   </div>
 
   <section>
-    <h2>当前状态与活动告警（错误 {err_count} · 警告 {warn_count}）</h2>
+    <h2>末帧与报警（错误 {err_count} · 警告 {warn_count}）</h2>
     <div class="kv">
-      <div><span>当前模式</span>{html.escape(str(last.get("mode_name", "—")))}</div>
+      <div><span>末帧模式</span>{html.escape(str(last.get("mode_name", "—")))}</div>
       <div><span>位姿估计</span>x={_fmt(last.get("x_m", 0.0), 2)} m，y={_fmt(last.get("y_m", 0.0), 2)} m，yaw={_fmt(last.get("yaw_deg", 0.0), 1)}°</div>
       <div><span>俯仰 / 横滚</span>{_fmt(last.get("pitch_deg", 0.0), 2)}° / {_fmt(last.get("roll_deg", 0.0), 2)}°</div>
       <div><span>悬挂 FL/FR/RL/RR</span>{susp[0]} / {susp[1]} / {susp[2]} / {susp[3]} mm</div>
@@ -331,9 +338,9 @@ def build_html_report(
   </section>
 
   <section>
-    <h2>数据说明</h2>
+    <h2>会话信息</h2>
     <div class="kv">
-      <div><span>机器人类型</span>四轮差速 + 四路主动悬挂（独立重实现）</div>
+      <div><span>机器人类型</span>四轮差速 / 四路主动悬挂</div>
       <div><span>协议版本</span>PigBear Link Protocol v1</div>
       <div><span>总帧数 / 命令数</span>{html.escape(str(info.get("frames_rx", "—")))} / {html.escape(str(info.get("commands_sent", "—")))}</div>
       <div><span>链路状态</span>{html.escape(str(info.get("status", "—")))}</div>
@@ -342,10 +349,6 @@ def build_html_report(
     </div>
   </section>
 
-  <footer>
-    本报告由上位机根据本次会话实际接收并记录的遥测帧自动生成，CSV 原始记录可由“导出 CSV”获得。<br>
-    真实性声明：仿真器运行结果不等同于实机验证；本报告不替代 STM32 主控板、电机、传感器与主动悬挂的硬件测试。
-  </footer>
 </div>
 </body>
 </html>

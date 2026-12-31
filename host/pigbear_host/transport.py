@@ -162,7 +162,8 @@ class SerialTransport:
         if ser is None:
             raise TransportError("serial transport is closed")
         try:
-            ser.write(data)
+            if ser.write(data) != len(data):
+                raise OSError("串口帧写入不完整")
             ser.flush()
         except Exception as exc:
             raise TransportError(f"串口写入失败: {exc}") from exc

@@ -145,12 +145,46 @@ def replay_trajectory(
     anchors: Sequence[Anchor] = DEFAULT_ANCHORS,
 ) -> ReplayResult:
     """Replay timestamped observations; truth samples are used for records."""
-    truth_times = np.asarray(truth_times_s, dtype=float)
-    truth_xy = np.asarray(truth_xy_m, dtype=float)
-    if truth_times.shape != (len(truth_xy),) or truth_xy.shape[1] != 2:
+    try:
+        truth_times = np.asarray(truth_times_s, dtype=float)
+        truth_xy = np.asarray(truth_xy_m, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("truth inputs must be numeric") from exc
+    if truth_xy.size == 0:
+        truth_xy = truth_xy.reshape(0, 2)
+    if (
+        truth_times.ndim != 1
+        or truth_xy.ndim != 2
+        or truth_xy.shape[1] != 2
+        or truth_times.shape[0] != truth_xy.shape[0]
+    ):
         raise ValueError("truth_times_s and truth_xy_m shape mismatch")
-    vision_by_time = {round(obs.time_s, 9): obs for obs in vision}
-    uwb_by_time = {round(obs.time_s, 9): obs for obs in uwb}
+    if not (np.all(np.isfinite(truth_times)) and np.all(np.isfinite(truth_xy))):
+        raise ValueError("truth inputs must be finite")
+
+    def obs_time_key(obs: object) -> float | None:
+        try:
+            t = float(getattr(obs, "time_s"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return None
+        return round(t, 9) if math.isfinite(t) else None
+
+    vision_by_time: dict[float, list[VisionObservation]] = {}
+    invalid_vision = 0
+    for obs in () if vision is None else vision:
+        key = obs_time_key(obs)
+        if key is None:
+            invalid_vision += 1
+            continue
+        vision_by_time.setdefault(key, []).append(obs)
+    uwb_by_time: dict[float, list[UwbObservation]] = {}
+    invalid_uwb = 0
+    for obs in () if uwb is None else uwb:
+        key = obs_time_key(obs)
+        if key is None:
+            invalid_uwb += 1
+            continue
+        uwb_by_time.setdefault(key, []).append(obs)
     truth_by_time = {
         round(float(t), 9): (float(x), float(y))
         for t, (x, y) in zip(truth_times, truth_xy)
@@ -159,17 +193,19 @@ def replay_trajectory(
         set(truth_by_time) | set(vision_by_time) | set(uwb_by_time)
     )
     ekf = DockingEKF(anchors=tuple(anchors), config=config)
+    if invalid_vision:
+        ekf.vision_rejected += invalid_vision
+        ekf.consecutive_vision_rejects += invalid_vision
+    ekf.uwb_rejected += invalid_uwb
     reports: list[UpdateReport] = []
     records: list[dict] = []
     for t in event_times:
         ekf.predict(t)
-        if t in vision_by_time:
-            obs = vision_by_time[t]
+        for obs in vision_by_time.get(t, ()):
             reports.append(
                 ekf.update_vision(obs.time_s, obs.x_m, obs.y_m, obs.std_m)
             )
-        if t in uwb_by_time:
-            obs = uwb_by_time[t]
+        for obs in uwb_by_time.get(t, ()):
             reports.append(ekf.update_uwb(obs.time_s, obs.ranges_m, obs.std_m))
         if t not in truth_by_time:
             continue

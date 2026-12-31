@@ -6,6 +6,47 @@ from typing import Mapping
 
 import numpy as np
 
+
+def _as_finite_time(value: float, name: str = "time_s") -> float:
+    try:
+        t = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be finite") from exc
+    if not np.isfinite(t):
+        raise ValueError(f"{name} must be finite")
+    return t
+
+
+def _parse_time(value: float) -> float | None:
+    try:
+        t = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return t if np.isfinite(t) else None
+
+
+def _as_positive_std(value: float | None, default: float) -> float:
+    try:
+        sigma = float(default if value is None else value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("std_m must be positive and finite") from exc
+    if not np.isfinite(sigma) or sigma <= 0.0:
+        raise ValueError("std_m must be positive and finite")
+    return sigma
+
+
+def _finite_variance(sigma: float) -> float | None:
+    with np.errstate(over="ignore"):
+        var = float(np.float64(sigma) ** 2)
+    return var if np.isfinite(var) else None
+
+
+def _mapping_entry_count(value: object) -> int:
+    try:
+        return max(1, len(value))  # type: ignore[arg-type]
+    except (TypeError, AttributeError):
+        return 1
+
 @dataclass(frozen=True)
 class Anchor:
     id: str
@@ -103,19 +144,21 @@ class DockingEKF:
 
     @property
     def pos_std_m(self) -> float:
-        if self.P is None:
+        if self.P is None or self.P.shape != (4, 4) or not np.all(np.isfinite(self.P)):
             return inf
         cov = 0.5 * (self.P[:2, :2] + self.P[:2, :2].T)
-        eig = np.linalg.eigvalsh(cov)
+        try:
+            eig = np.linalg.eigvalsh(cov)
+        except np.linalg.LinAlgError:
+            return inf
         return float(np.sqrt(max(float(eig[-1]), 0.0)))
 
     def predict(self, time_s: float) -> None:
-        time_s = float(time_s)
-        if not np.isfinite(time_s):
-            raise ValueError("time_s must be finite")
-        if self.time_s is not None and time_s < self.time_s - 1e-9:
+        time_s = _as_finite_time(time_s)
+        current = self.time_s
+        if current is not None and time_s < current - 1e-9:
             raise ValueError("time went backwards")
-        dt = 0.0 if self.time_s is None else max(0.0, time_s - self.time_s)
+        dt = 0.0 if current is None else max(0.0, time_s - current)
         if self.initialized and dt > 0.0:
             f = np.array(
                 [
@@ -137,7 +180,12 @@ class DockingEKF:
             self.x = f @ self.x
             self.P = f @ self.P @ f.T + q_mat
             self.P = 0.5 * (self.P + self.P.T)
-        self.time_s = time_s
+        self.time_s = time_s if current is None else max(current, time_s)
+
+    def _reject_vision(self, nis: tuple[float, ...] = ()) -> UpdateReport:
+        self.vision_rejected += 1
+        self.consecutive_vision_rejects += 1
+        return UpdateReport("vision", 0, 1, nis)
 
     def update_vision(
         self,
@@ -146,45 +194,57 @@ class DockingEKF:
         y_m: float,
         std_m: float | None = None,
     ) -> UpdateReport:
-        self.predict(time_s)
         cfg = self.config
-        z = np.array([x_m, y_m], dtype=float)
+        try:
+            z = np.array([float(x_m), float(y_m)], dtype=float)
+        except (TypeError, ValueError, OverflowError):
+            return self._reject_vision()
         if z.shape != (2,) or not np.all(np.isfinite(z)):
-            self.vision_rejected += 1
-            self.consecutive_vision_rejects += 1
-            return UpdateReport("vision", 0, 1)
-        sigma = cfg.vision_std_m if std_m is None else float(std_m)
-        if not np.isfinite(sigma) or sigma <= 0.0:
-            raise ValueError("std_m must be positive and finite")
-        r_cov = np.eye(2) * sigma**2
+            return self._reject_vision()
+        sigma = _as_positive_std(std_m, cfg.vision_std_m)
+        var = _finite_variance(sigma)
+        t = _parse_time(time_s)
+        if t is None or (self.time_s is not None and t < self.time_s - 1e-9):
+            return self._reject_vision()
+        if var is None:
+            return self._reject_vision()
+        self.predict(t)
+        r_cov = np.eye(2) * var
         if not self.initialized:
             self.x = np.array([z[0], z[1], 0.0, 0.0], dtype=float)
             self.P = np.diag(
                 [
-                    sigma**2,
-                    sigma**2,
+                    var,
+                    var,
                     cfg.init_vel_std_mps**2,
                     cfg.init_vel_std_mps**2,
                 ]
             )
-            self.last_vision_time_s = float(time_s)
+            self.last_vision_time_s = t
             self.consecutive_vision_rejects = 0
             self.vision_accepted += 1
             return UpdateReport("vision", 1, 0, initialized=True)
         h_mat = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]])
         innovation = z - h_mat @ self.x
         s_mat = h_mat @ self.P @ h_mat.T + r_cov
-        nis = float(innovation @ np.linalg.solve(s_mat, innovation))
-        if nis > cfg.vision_gate_chi2:
-            self.vision_rejected += 1
-            self.consecutive_vision_rejects += 1
-            return UpdateReport("vision", 0, 1, (nis,))
-        k = self.P @ h_mat.T @ np.linalg.inv(s_mat)
-        self.x = self.x + k @ innovation
+        if not (np.all(np.isfinite(innovation)) and np.all(np.isfinite(s_mat))):
+            return self._reject_vision()
+        try:
+            nis = float(innovation @ np.linalg.solve(s_mat, innovation))
+            k = np.linalg.solve(s_mat, h_mat @ self.P).T
+        except np.linalg.LinAlgError:
+            return self._reject_vision()
+        if not np.isfinite(nis) or nis > cfg.vision_gate_chi2:
+            return self._reject_vision((nis,))
+        x_new = self.x + k @ innovation
         i_kh = np.eye(4) - k @ h_mat
-        self.P = i_kh @ self.P @ i_kh.T + k @ r_cov @ k.T
-        self.P = 0.5 * (self.P + self.P.T)
-        self.last_vision_time_s = float(time_s)
+        p_new = i_kh @ self.P @ i_kh.T + k @ r_cov @ k.T
+        p_new = 0.5 * (p_new + p_new.T)
+        if not (np.all(np.isfinite(x_new)) and np.all(np.isfinite(p_new))):
+            return self._reject_vision()
+        self.x = x_new
+        self.P = p_new
+        self.last_vision_time_s = t
         self.consecutive_vision_rejects = 0
         self.vision_accepted += 1
         return UpdateReport("vision", 1, 0, (nis,))
@@ -195,18 +255,33 @@ class DockingEKF:
         ranges_m: Mapping[str, float],
         std_m: float | None = None,
     ) -> UpdateReport:
-        self.predict(time_s)
         cfg = self.config
-        sigma = cfg.uwb_range_std_m if std_m is None else float(std_m)
-        if not np.isfinite(sigma) or sigma <= 0.0:
-            raise ValueError("std_m must be positive and finite")
+        sigma = _as_positive_std(std_m, cfg.uwb_range_std_m)
+        var = _finite_variance(sigma)
+        t = _parse_time(time_s)
+        if t is None or (self.time_s is not None and t < self.time_s - 1e-9):
+            count = _mapping_entry_count(ranges_m)
+            self.uwb_rejected += count
+            return UpdateReport("uwb", 0, count)
+        if var is None:
+            count = _mapping_entry_count(ranges_m)
+            self.uwb_rejected += count
+            return UpdateReport("uwb", 0, count)
+        try:
+            items = ranges_m.items()
+        except (AttributeError, TypeError):
+            self.uwb_rejected += 1
+            return UpdateReport("uwb", 0, 1)
         valid: list[tuple[Anchor, float]] = []
         rejected = 0
-        for anchor_id, value in ranges_m.items():
-            anchor = self.anchors.get(str(anchor_id))
+        for anchor_id, value in items:
+            try:
+                anchor = self.anchors.get(str(anchor_id))
+            except (TypeError, ValueError):
+                anchor = None
             try:
                 rng = float(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 rng = float("nan")
             if anchor is None or not np.isfinite(rng) or rng < 0.0:
                 rejected += 1
@@ -217,19 +292,25 @@ class DockingEKF:
         if not valid:
             self.last_uwb_inliers = 0
             return UpdateReport("uwb", 0, rejected)
+        self.predict(t)
         if not self.initialized:
             initial = self._multilaterate(valid, sigma)
             if initial is None:
                 self.last_uwb_inliers = 0
                 self.uwb_rejected += len(valid)
                 return UpdateReport("uwb", 0, rejected + len(valid))
-            self.x = initial[0]
+            x0, cov0 = initial
+            if not (np.all(np.isfinite(x0)) and np.all(np.isfinite(cov0))):
+                self.last_uwb_inliers = 0
+                self.uwb_rejected += len(valid)
+                return UpdateReport("uwb", 0, rejected + len(valid))
+            self.x = x0
             self.P = np.diag(
-                [max(initial[1][0, 0], sigma**2), max(initial[1][1, 1], sigma**2),
+                [var, var,
                  cfg.init_vel_std_mps**2, cfg.init_vel_std_mps**2]
             )
-            self.P[:2, :2] = 0.5 * (initial[1] + initial[1].T) + np.eye(2) * 1e-6
-            self.last_uwb_time_s = float(time_s)
+            self.P[:2, :2] = 0.5 * (cov0 + cov0.T) + np.eye(2) * 1e-6
+            self.last_uwb_time_s = t
             self.last_uwb_inliers = len(valid)
             self.uwb_accepted += len(valid)
             return UpdateReport("uwb", len(valid), rejected, initialized=True)
@@ -238,30 +319,42 @@ class DockingEKF:
         for anchor, rng in valid:
             dx = float(self.x[0] - anchor.x)
             dy = float(self.x[1] - anchor.y)
-            predicted = hypot(dx, dy)
-            if predicted < 1e-6:
+            with np.errstate(over="ignore", invalid="ignore"):
+                predicted = hypot(dx, dy)
+            if not np.isfinite(predicted) or predicted < 1e-6:
                 rejected += 1
                 continue
             h_mat = np.array([[dx / predicted, dy / predicted, 0.0, 0.0]])
+            if not np.all(np.isfinite(h_mat)):
+                rejected += 1
+                continue
             innovation = rng - predicted
-            r_cov = sigma**2
-            s_val = float((h_mat @ self.P @ h_mat.T).item() + r_cov)
-            nis = float(innovation * innovation / s_val)
-            if nis > cfg.uwb_gate_chi2:
+            s_val = float((h_mat @ self.P @ h_mat.T).item() + var)
+            if not np.isfinite(s_val) or s_val <= 0.0:
+                rejected += 1
+                continue
+            with np.errstate(over="ignore", invalid="ignore"):
+                nis = float(innovation * innovation / s_val)
+            if not np.isfinite(nis) or nis > cfg.uwb_gate_chi2:
                 rejected += 1
                 continue
             k = (self.P @ h_mat.T) / s_val
-            self.x = self.x + (k[:, 0] * innovation)
+            x_new = self.x + (k[:, 0] * innovation)
             i_kh = np.eye(4) - k @ h_mat
-            self.P = i_kh @ self.P @ i_kh.T + k @ k.T * r_cov
-            self.P = 0.5 * (self.P + self.P.T)
+            p_new = i_kh @ self.P @ i_kh.T + k @ k.T * var
+            p_new = 0.5 * (p_new + p_new.T)
+            if not (np.all(np.isfinite(x_new)) and np.all(np.isfinite(p_new))):
+                rejected += 1
+                continue
+            self.x = x_new
+            self.P = p_new
             accepted += 1
             nis_values.append(nis)
         self.uwb_rejected += rejected - invalid
         self.uwb_accepted += accepted
         self.last_uwb_inliers = accepted
         if accepted > 0:
-            self.last_uwb_time_s = float(time_s)
+            self.last_uwb_time_s = t
         return UpdateReport("uwb", accepted, rejected, tuple(nis_values))
 
     def _multilaterate(
@@ -269,39 +362,54 @@ class DockingEKF:
     ) -> tuple[np.ndarray, np.ndarray] | None:
         if len(valid) < 3:
             return None
-        p0, r0 = valid[0]
-        rows, rhs = [], []
-        for anchor, rng in valid[1:]:
-            rows.append([2.0 * (anchor.x - p0.x), 2.0 * (anchor.y - p0.y)])
-            rhs.append(
-                r0**2 - rng**2 + anchor.x**2 + anchor.y**2 - p0.x**2 - p0.y**2
-            )
-        a_mat = np.asarray(rows, dtype=float)
-        b_vec = np.asarray(rhs, dtype=float)
-        if np.linalg.matrix_rank(a_mat) < 2:
+        try:
+            p0, r0 = valid[0]
+            rows, rhs = [], []
+            for anchor, rng in valid[1:]:
+                rows.append([2.0 * (anchor.x - p0.x), 2.0 * (anchor.y - p0.y)])
+                rhs.append(
+                    r0**2 - rng**2 + anchor.x**2 + anchor.y**2 - p0.x**2 - p0.y**2
+                )
+            a_mat = np.asarray(rows, dtype=float)
+            b_vec = np.asarray(rhs, dtype=float)
+            if not (np.all(np.isfinite(a_mat)) and np.all(np.isfinite(b_vec))):
+                return None
+            if np.linalg.matrix_rank(a_mat) < 2:
+                return None
+            xy, *_ = np.linalg.lstsq(a_mat, b_vec, rcond=None)
+        except (OverflowError, ValueError, np.linalg.LinAlgError):
             return None
-        xy, *_ = np.linalg.lstsq(a_mat, b_vec, rcond=None)
+        if not np.all(np.isfinite(xy)):
+            return None
         jac = []
         for anchor, rng in valid:
             dx, dy = float(xy[0] - anchor.x), float(xy[1] - anchor.y)
             dist = hypot(dx, dy)
-            if dist < 1e-9:
+            if not np.isfinite(dist) or dist < 1e-9:
                 return None
 
-            if abs(dist - rng) > 4.0 * sigma + 0.02:
+            residual = abs(dist - rng)
+            if not np.isfinite(residual) or residual > 4.0 * sigma + 0.02:
                 return None
             jac.append([dx / dist, dy / dist])
         j_mat = np.asarray(jac, dtype=float)
-        if np.linalg.matrix_rank(j_mat) < 2:
+        if not np.all(np.isfinite(j_mat)):
             return None
-        cov = np.linalg.inv(j_mat.T @ j_mat) * sigma**2
+        try:
+            if np.linalg.matrix_rank(j_mat) < 2:
+                return None
+            cov = np.linalg.inv(j_mat.T @ j_mat) * float(np.float64(sigma) ** 2)
+        except np.linalg.LinAlgError:
+            return None
+        if not np.all(np.isfinite(cov)):
+            return None
         state = np.array([xy[0], xy[1], 0.0, 0.0], dtype=float)
         return state, cov
 
     def safety(self, time_s: float | None = None) -> SafetyStatus:
         if time_s is None:
             time_s = 0.0 if self.time_s is None else self.time_s
-        time_s = float(time_s)
+        time_s = _as_finite_time(time_s)
         if self.time_s is not None and time_s < self.time_s - 1e-9:
             raise ValueError("time went backwards")
         if self.time_s is not None and time_s > self.time_s + 1e-9:

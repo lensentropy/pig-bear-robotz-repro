@@ -83,7 +83,7 @@ def test_given_constraints_and_input_contract(base):
     for ch in base["power_5v"]["channels"]:
         assert ch["allowed_load_class"] == "low_voltage"
         assert all(load["class"] == "low_voltage" for load in ch["loads"])
-    assert set(base["wiring"]["branches"]) == {"main", "traction", "actuator", "logic_5v"}
+    assert set(base["wiring"]["branches"]) == {"main", "traction", "actuator", "logic_main", "logic_5v"}
     assert sizing.validate_assumptions(base) is True
 
 
@@ -269,7 +269,7 @@ def test_5v_dual_channels_are_low_voltage_only_and_limited(base):
     assert checks_by_item(res_shared, "5V_A 电流 ≤ 单路限值", "PASS")
     assert checks_by_item(res_shared, "双路总电流 ≤ 5V转换器共享限值", "FAIL")
     # Main traction/actuator branches remain separate from the 5 V budget.
-    assert set(res["branch_powers_w"]) == {"traction", "actuator", "logic_5v"}
+    assert set(res["branch_powers_w"]) == {"traction", "actuator", "logic_main", "logic_5v"}
     assert res["branch_powers_w"]["logic_5v"] == pytest.approx(p5["input_power_w"])
     assert res["branch_powers_w"]["traction"] > res["branch_powers_w"]["logic_5v"]
 
@@ -280,7 +280,7 @@ def test_low_voltage_limit_line_drop_and_power_flow(base):
     assert low["battery_current_a"] > nom["battery_current_a"]
     assert low["bus_voltage_v"] < nom["bus_voltage_v"]
     assert low["main_drop_v"] == pytest.approx(low["source_voltage_v"] - low["bus_voltage_v"])
-    for key in ("traction", "actuator", "logic_5v"):
+    for key in ("traction", "actuator", "logic_main", "logic_5v"):
         assert low["branches"][key]["current_a"] > nom["branches"][key]["current_a"]
         assert low["branches"][key]["drop_v"] > nom["branches"][key]["drop_v"]
         assert low["branches"][key]["load_voltage_v"] < nom["branches"][key]["load_voltage_v"]
@@ -324,7 +324,7 @@ def test_low_voltage_limit_line_drop_and_power_flow(base):
     low9 = mutate(low9, "battery.low_voltage_cutoff_v", 9.0)
     res_low9 = sizing.compute(low9)
     assert checks_by_item(res_low9, "主驱支路负载端电压 ≥ 最低需求", "FAIL")
-    assert checks_by_item(res_low9, "5V电源板输入支路负载端电压 ≥ 最低需求", "PASS")
+    assert checks_by_item(res_low9, "P2 双路电源板输入支路负载端电压 ≥ 最低需求", "PASS")
     assert checks_by_item(res_low9, "电池低压截止值 < 标称母线电压", "PASS")
 
     # Battery peak capability boundary.
@@ -367,7 +367,7 @@ def test_energy_budget_no_regen_and_battery_capacity_boundary(base):
     hs = res_hold["energy"]["segments"][0]
     assert hs["total_force_n"] > 0
     assert hs["drive_power_w"] == 0.0 and hs["drive_energy_wh"] == 0.0
-    assert hs["total_energy_wh"] == pytest.approx(res["power_5v"]["input_power_w"] * 10.0 / 3600.0)
+    assert hs["total_energy_wh"] == pytest.approx(res["peak"]["logic_bus_power_w"] * 10.0 / 3600.0)
 
     # Downhill with positive speed: negative traction force is clamped, no regeneration.
     downhill = {
@@ -480,9 +480,9 @@ def test_outputs_csv_json_reproducible(base, workdir):
     saved_res = saved["results"]
     assert saved_res["wheel_torque"]["design_per_wheel_nm"] == pytest.approx(
         saved_res["wheel_torque"]["required_per_wheel_nm"] * base["safety_factors"]["wheel_torque_margin"])
-    assert saved_res["power_5v"]["total_5v_current_a"] == pytest.approx(1.25)
+    assert saved_res["power_5v"]["total_5v_current_a"] == pytest.approx(0.80)
     assert saved_res["power_5v"]["input_power_w"] == pytest.approx(
-        5.0 * 1.25 / base["power_5v"]["converter_efficiency"])
+        5.0 * 0.80 / base["power_5v"]["converter_efficiency"])
     assert saved_res["peak"]["total_bus_power_w"] == pytest.approx(sum(saved_res["branch_powers_w"].values()))
     assert saved_res["actuator"]["design_force_per_actuator_n"] == pytest.approx(
         saved_res["actuator"]["required_force_per_actuator_n"] * base["safety_factors"]["actuator_force_margin"])
@@ -523,3 +523,15 @@ def test_main_exit_codes_and_cli_boundary(base, workdir, capsys):
         fail_rows = [r for r in csv.DictReader(fh) if r["status"] == "FAIL"]
     assert len(fail_rows) == saved["results"]["summary"]["checks_failed"]
     assert fail_rows
+
+
+def test_rev_g_independent_logic_feeds(base):
+    res = sizing.compute(base)
+    p1 = res["branch_powers_w"]["logic_main"]
+    p2 = res["branch_powers_w"]["logic_5v"]
+    assert p1 == pytest.approx(5 * .45 / .85)
+    assert p2 == pytest.approx(5 * (.25 + .30 + .25) / .85)
+    assert res["peak"]["logic_bus_power_w"] == pytest.approx(p1 + p2)
+    more = sizing.compute(mutate(base, "main_board.load_5v_a", .60))
+    assert more["branch_powers_w"]["logic_5v"] == p2
+    assert more["branch_powers_w"]["logic_main"] > p1

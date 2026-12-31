@@ -1,16 +1,4 @@
-/*
- * board.h — PIG-BEAR blue board (STM32F103VET6) board-level constants and pin map.
- *
- * MCU   : STM32F103VET6 (LQFP100, Cortex-M3 r1p1, 512 KiB Flash, 64 KiB SRAM, 72 MHz max)
- * Clock : 8 MHz HSE -> PLL x9 -> SYSCLK 72 MHz, APB1 36 MHz (TIM3 72 MHz), APB2 72 MHz
- *         LSE 32.768 kHz is NOT fitted on the Rev A blue board (no coin cell,
- *         RTC unused); this firmware never enables or depends on LSE.
- * Boot  : BOOT0 pulled down (boot from main Flash)
- *
- * The pin allocation below is FIXED by the project lead and is mirrored in
- * pig-bear-robotz-repro/docs/firmware.md and g_board_pinout[] in board.c.
- * Hardware schematic must follow this table.
- */
+/* STM32F103VET6, HSE 8 MHz, SYSCLK 72 MHz, APB1 36 MHz, APB2 72 MHz. */
 #ifndef PIGBEAR_BOARD_H
 #define PIGBEAR_BOARD_H
 
@@ -48,7 +36,7 @@
 /* I2C1: MPU6050 */
 #define BOARD_PIN_I2C1_SCL      6u    /* PB6 */
 #define BOARD_PIN_I2C1_SDA      7u    /* PB7 */
-/* I2C2: SHT30 */
+/* I2C2: SHT30 / ADS1015 */
 #define BOARD_PIN_I2C2_SCL      10u   /* PB10 */
 #define BOARD_PIN_I2C2_SDA      11u   /* PB11 */
 /* USART1: ESP32 transparent link / debug console, 115200 8N1 */
@@ -82,8 +70,8 @@
  * if the schematic differs.  They are NOT measured on real hardware yet.
  */
 #define BOARD_ADC_VREF_MV       3300u
-#define BOARD_VBAT_DIVIDER      6.0f   /* Rev C: 100k top / 20k bottom -> (100+20)/20 = 6.0 */
-#define BOARD_MQ2_DIVIDER       2.5f   /* Rev C: 300k series + 200k to GND: AOUT->ADC = 0.4, ADC->AOUT = 2.5 */
+#define BOARD_VBAT_DIVIDER      6.0f   /* 100k top / 20k bottom -> (100+20)/20 = 6.0 */
+#define BOARD_MQ2_DIVIDER       2.5f   /* 300k series + 200k to GND: AOUT->ADC = 0.4, ADC->AOUT = 2.5 */
 #define BOARD_MQ2_VCC_MV        5000.0f
 /* MQ-2 external load = 10k || (300k + 200k) = 9803.92 ohm.  The divider is
  * no longer negligible: using 10k here overstates Rs and ppm. */

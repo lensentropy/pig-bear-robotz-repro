@@ -15,6 +15,7 @@ from sensor_msgs.msg import BatteryState, Imu, RelativeHumidity, Temperature
 from std_msgs.msg import Float32, Float32MultiArray, Int32MultiArray, String
 from std_srvs.srv import Trigger
 
+from .guard import BridgeGuard, MODE_ESTOP
 from .path_setup import ensure_repo_paths
 
 ensure_repo_paths()
@@ -88,13 +89,13 @@ class PigBearTelemetryBridge(Node):
         self._last_ack: Optional[proto.Ack] = None
         self._events: Deque[dict] = deque(maxlen=20)
 
-        # Control intent
-        self._cmd_v = 0.0
-        self._cmd_w = 0.0
-        self._arm_requested = False
-        self._estop_latched = False
-        self._clear_faults_pending = False
-        self._clear_estop_pending = False
+        # Control/safety state (ROS-independent and directly testable)
+        self._guard = BridgeGuard(
+            linear_limit_mps=proto.LIMIT_LINEAR_MPS,
+            angular_limit_rps=proto.LIMIT_ANGULAR_RPS,
+            command_timeout_s=CMD_TIMEOUT_S,
+            telemetry_timeout_s=CMD_TIMEOUT_S,
+        )
 
         # Odometry estimate
         self._pose = [0.0, 0.0, 0.0]
@@ -128,13 +129,15 @@ class PigBearTelemetryBridge(Node):
         self._parser = proto.StreamParser()
         self._tx_seq = 0
         self._last_rx = now
+        self._last_tx = 0.0
         self._next_command = now
         self._next_heartbeat = now
-        self._arm_requested = False
-        self._estop_latched = False
-        self._clear_faults_pending = False
-        self._clear_estop_pending = False
+        self._guard.reset()
+        self._hello = None
         self._telemetry = None
+        self._last_ack = None
+        self._events.clear()
+        self._pose = [0.0, 0.0, 0.0]
         self._last_odom_ts_ms = None
         self.get_logger().info(f"connected to tcp://{self.host}:{self.port}")
 
@@ -148,10 +151,8 @@ class PigBearTelemetryBridge(Node):
         if self._connected:
             self.get_logger().warning(f"disconnected from simulator ({reason}); robot safety relies on server watchdog")
         self._connected = False
-        self._arm_requested = False
-        self._estop_latched = False
-        self._cmd_v = 0.0
-        self._cmd_w = 0.0
+        self._guard.reset()
+        self._telemetry = None
         self._publish_status()
 
     def _send(self, message: proto.Message, now: float) -> bool:
@@ -171,57 +172,64 @@ class PigBearTelemetryBridge(Node):
     # Subscriptions / services
     # ------------------------------------------------------------------ #
     def _on_cmd_vel(self, msg: Twist) -> None:
-        self._cmd_v = max(-proto.LIMIT_LINEAR_MPS, min(proto.LIMIT_LINEAR_MPS, float(msg.linear.x)))
-        self._cmd_w = max(-proto.LIMIT_ANGULAR_RPS, min(proto.LIMIT_ANGULAR_RPS, float(msg.angular.z)))
+        if not self._guard.on_cmd_vel(float(msg.linear.x), float(msg.angular.z), self._now()):
+            self.get_logger().warning("rejected non-finite cmd_vel")
 
     def _srv_arm(self, request, response):
+        now = self._now()
+        self._guard.expire(now)
         if not self._connected:
             response.success = False
             response.message = "not connected to robot/simulator"
             return response
-        if self._estop_latched:
+        if self._guard.estop_latched:
             response.success = False
             response.message = "ESTOP latched; call ~/clear_estop before arming"
             return response
-        self._arm_requested = True
-        self._send_command(self._now())
+        if not self._guard.request_arm(now):
+            response.success = False
+            response.message = "check telemetry and faults before arming"
+            return response
+        # Never combine CLEAR_FAULTS/CLEAR_ESTOP with ARM in one COMMAND.
+        if self._guard.clear_faults_pending or self._guard.clear_estop_pending:
+            if not self._send_command(now):
+                response.success = False
+                response.message = "failed to send pending clear command"
+                return response
+        if not self._send_command(now):
+            response.success = False
+            response.message = "failed to send ARM command"
+            return response
         response.success = True
         response.message = "ARM requested (every COMMAND carries the arm bit until ~/disarm)"
         return response
 
     def _srv_disarm(self, request, response):
-        self._arm_requested = False
-        self._cmd_v = 0.0
-        self._cmd_w = 0.0
-        self._send_command(self._now())
-        response.success = True
-        response.message = "disarmed; robot should return to IDLE"
+        self._guard.disarm()
+        response.success = self._send_command(self._now())
+        response.message = "disarm sent" if response.success else "disarm failed"
         return response
 
     def _srv_estop(self, request, response):
-        self._estop_latched = True
-        self._arm_requested = False
-        self._cmd_v = 0.0
-        self._cmd_w = 0.0
-        self._send_command(self._now())
-        response.success = True
-        response.message = "ESTOP command sent (latched in robot)"
+        self._guard.estop()
+        response.success = self._send_command(self._now())
+        response.message = "estop sent" if response.success else "estop failed"
         return response
 
     def _srv_clear_estop(self, request, response):
-        self._estop_latched = False
-        self._arm_requested = False
-        self._clear_estop_pending = True
-        self._send_command(self._now())
-        response.success = True
-        response.message = "clear_estop sent; robot returns to IDLE and must be re-armed"
+        self._guard.request_clear_estop()
+        response.success = self._send_command(self._now())
+        response.message = "clear_estop sent" if response.success else "clear_estop failed"
         return response
 
     def _srv_clear_faults(self, request, response):
-        self._clear_faults_pending = True
-        self._send_command(self._now())
-        response.success = True
-        response.message = "clear_faults sent (persisting conditions re-latch immediately)"
+        if self._guard.estop_latched:
+            response.success = False
+            response.message = "ESTOP active"
+            return response
+        self._guard.request_clear_faults()
+        response.success = self._send_command(self._now())
+        response.message = "clear_faults sent" if response.success else "clear_faults failed"
         return response
 
     # ------------------------------------------------------------------ #
@@ -239,6 +247,7 @@ class PigBearTelemetryBridge(Node):
         self._poll(now)
         if not self._connected:
             return
+        self._guard.expire(now)
         if now >= self._next_heartbeat:
             self._next_heartbeat = now + self.heartbeat_interval_s
             self._send(proto.Heartbeat(uptime_ms=int(now * 1000.0) & 0xFFFFFFFF), now)
@@ -248,25 +257,27 @@ class PigBearTelemetryBridge(Node):
         if now - self._last_rx > max(1.0, 3.0 * self.command_interval_s):
             self._close_socket("link stale (no frames received)")
 
-    def _send_command(self, now: float) -> None:
+    def _send_command(self, now: float) -> bool:
+        intent = self._guard.decide(now)
         flags = 0
-        if self._clear_faults_pending:
+        if intent.clear_faults:
             flags |= int(proto.CommandFlags.CLEAR_FAULTS)
-        if self._clear_estop_pending:
+        if intent.clear_estop:
             flags |= int(proto.CommandFlags.CLEAR_ESTOP)
+        if intent.arm:
+            flags |= int(proto.CommandFlags.ARM)
 
-        if self._estop_latched:
+        if intent.mode == MODE_ESTOP:
             command = proto.Command(
                 mode_target=int(proto.Mode.ESTOP), command_flags=0,
                 suspension_target_mm=[0.0, 0.0, 0.0, 0.0],
             )
-        elif self._arm_requested:
-            flags |= int(proto.CommandFlags.ARM)
+        elif intent.arm:
             command = proto.Command(
                 mode_target=int(proto.Mode.AUTO),
                 command_flags=flags,
-                linear_mps=self._cmd_v,
-                angular_rps=self._cmd_w,
+                linear_mps=intent.linear_mps,
+                angular_rps=intent.angular_rps,
                 suspension_target_mm=list(self.suspension_targets),
             )
         else:
@@ -274,9 +285,10 @@ class PigBearTelemetryBridge(Node):
                 mode_target=int(proto.Mode.IDLE), command_flags=flags,
                 suspension_target_mm=[0.0, 0.0, 0.0, 0.0],
             )
-        if self._send(command, now):
-            self._clear_faults_pending = False
-            self._clear_estop_pending = False
+        if not self._send(command, now):
+            return False
+        self._guard.mark_sent(intent)
+        return True
 
     def _poll(self, now: float) -> None:
         sock = self._sock
@@ -299,9 +311,9 @@ class PigBearTelemetryBridge(Node):
                     return
             if len(data) < 4096:
                 break
-        self._last_rx = now
 
     def _handle_frame(self, frame: proto.Frame, now: float) -> None:
+        self._last_rx = now
         msg_type = int(frame.msg_type)
         if msg_type == int(proto.MsgType.HELLO):
             self._hello = frame.decode()
@@ -320,10 +332,9 @@ class PigBearTelemetryBridge(Node):
                 self.get_logger().warning(
                     f"COMMAND seq={ack.acked_seq} rejected: status={int(ack.status)} detail=0x{int(ack.detail) & 0xFF:02X}"
                 )
-                if self._arm_requested:
-                    self._arm_requested = False
-                if int(ack.status) == int(proto.AckStatus.ESTOP_ACTIVE):
-                    self._estop_latched = True
+                self._guard.on_ack(
+                    False, estop_active=int(ack.status) == int(proto.AckStatus.ESTOP_ACTIVE)
+                )
         elif msg_type == int(proto.MsgType.EVENT):
             event = frame.decode()
             self._events.append(
@@ -337,9 +348,7 @@ class PigBearTelemetryBridge(Node):
     def _apply_telemetry(self, tel: proto.Telemetry, now: float) -> None:
         self._telemetry = tel
         self._last_rx = now
-        if int(tel.mode) == int(proto.Mode.ESTOP) and not self._estop_latched:
-            self._estop_latched = True
-            self._arm_requested = False
+        self._guard.on_telemetry(now, mode=int(tel.mode), stamp=tel.timestamp_ms, faults=tel.fault_flags)
 
         # Odometry estimate from wheel rpm and yaw rate (TELEMETRY has no x/y/yaw).
         ts_ms = int(tel.timestamp_ms)
@@ -456,8 +465,8 @@ class PigBearTelemetryBridge(Node):
         tel = self._telemetry
         payload = {
             "connected": self._connected,
-            "arm_requested": self._arm_requested,
-            "estop_latched": self._estop_latched,
+            "arm_requested": self._guard.arm_requested,
+            "estop_latched": self._guard.estop_latched,
             "last_rx_age_s": round(time.monotonic() - self._last_rx, 3) if self._connected else None,
             "hello": (
                 {

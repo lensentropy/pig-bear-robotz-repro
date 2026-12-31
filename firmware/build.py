@@ -1,18 +1,7 @@
-#!/usr/bin/env python3
-"""Target build for the PIG-BEAR STM32F103VET6 firmware.
-
-Uses the pip-installed zig toolchain only (no vendor HAL, no libc, no libm):
-    python -m ziglang cc      (compile C11 to thumb-freestanding-eabi objects)
-    python -m ziglang ld.lld  (link with ldscripts/STM32F103VET6.ld, emit .map)
-    bundled libcompiler_rt.a  (soft-float / ARM EABI helpers)
-
-Outputs in firmware/build/:
-    pigbear_firmware.elf / .bin / .hex / .map / size.txt
-Run with the Anaconda interpreter that has ziglang installed:
-    C:\\ProgramData\\anaconda3\\python.exe firmware/build.py
-"""
+"""Build STM32F103VET6 firmware with Zig."""
 from __future__ import annotations
 
+import argparse
 import os
 import struct
 import subprocess
@@ -24,8 +13,17 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 INC = ROOT / "include"
 LDSCRIPT = ROOT / "ldscripts" / "STM32F103VET6.ld"
-REV_G = "--rev-g" in sys.argv[1:]
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--rev-g", action="store_true")
+parser.add_argument("--leveling", action="store_true")
+options = parser.parse_args()
+REV_G = options.rev_g
+if options.leveling and not REV_G:
+    parser.error("--leveling requires --rev-g")
 BUILD = ROOT / "build" / "rev-g" if REV_G else ROOT / "build"
+if options.leveling:
+    BUILD = ROOT / "build" / "rev-g-leveling"
 OBJ = BUILD / "obj"
 
 TARGET_FLAGS = [
@@ -47,7 +45,8 @@ TARGET_FLAGS = [
 ]
 
 if REV_G:
-    TARGET_FLAGS.extend(["-DPIGBEAR_ADS1015_ENABLE=1", "-DPIGBEAR_CONTACTS=1"])
+    TARGET_FLAGS.extend(["-DPIGBEAR_ADS1015_ENABLE=1", "-DPIGBEAR_CONTACTS=1",
+                         f"-DPIGBEAR_LEVELING={int(options.leveling)}"])
 
 SOURCES = [
     "startup_stm32f103vet6.c",

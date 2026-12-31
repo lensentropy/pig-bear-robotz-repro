@@ -8,7 +8,9 @@
 *.pdb binary
 *.exe binary
 
-boards/rev-e/** -text
+archive/rev-e/** -text
+archive/ export-ignore
+archive/** export-ignore
 *.slx binary
 *.step binary
 *.dxf binary

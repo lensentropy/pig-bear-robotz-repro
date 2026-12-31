@@ -161,7 +161,7 @@ def default_demo_map() -> GridMap:
     # (gx0..gx1, gy0..gy1)
     gm.set_rect(12, 8, 16, 14)   # A: x[-3.6,-2.5) y[-2.4,-1.0)
     gm.set_rect(24, 24, 28, 31)  # B: x[-1.2,-0.2) y[0.8,2.4)
-    gm.set_rect(34, 10, 37, 18)  # C: x[0.8,1.6) y[-2.0,-0.4)
+    gm.set_rect(34, 10, 37, 17)  # C: x[0.8,1.6) y[-2.0,-0.4)
     gm.set_rect(40, 26, 46, 31)  # D: x[2.0,3.4) y[1.2,2.4)
     return gm
 
@@ -200,10 +200,10 @@ def _blocked_mask(grid_map: GridMap, clearance_cells: int) -> List[List[bool]]:
 
 
 def clearance_cells_for(clearance_m: float, resolution: float) -> int:
-    """Whole-cell Chebyshev inflation ensuring cell-centre gap >= clearance_m."""
+    """Keep the near edge of a free cell beyond the requested clearance."""
     if clearance_m <= 0:
         return 0
-    return max(0, int(math.ceil(clearance_m / resolution + 0.5)))
+    return math.floor(clearance_m / resolution) + 1
 
 
 def astar_cells(
@@ -484,14 +484,14 @@ class DWAConfig:
     angular_samples: int = 15
     predict_time_s: float = 1.2
     sim_dt_s: float = 0.05
-    robot_radius_m: float = 0.20
+    robot_radius_m: float = 0.32
     heading_weight: float = 1.6
     velocity_weight: float = 0.8
     clearance_weight: float = 0.5
     path_weight: float = 0.8
     progress_weight: float = 0.8
     heading_lookahead_m: float = 0.9
-    goal_tolerance_m: float = 0.15
+    goal_tolerance_m: float = 0.08
     clearance_cap_m: float = 0.60
     stop_distance_m: float = 0.12
 
@@ -706,7 +706,10 @@ class NavigationController:
             self.status = "invalid_goal"
             self.last_command = DWACommand(0.0, 0.0, [], 0.0, True, "invalid_goal")
             return False
-        self.goal = self.grid_map.grid_to_world(*free)
+        if free == cell and pose_is_free(self.grid_map, *goal_xy, self.config.robot_radius_m):
+            self.goal = tuple(map(float, goal_xy))
+        else:
+            self.goal = self.grid_map.grid_to_world(*free)
         self.path = []
         self.last_replan_time = -math.inf
         self.status = "goal_set"
@@ -758,6 +761,7 @@ class NavigationController:
                 self.status = "no_path"
                 self.last_command = DWACommand(0.0, 0.0, [(pose[0], pose[1], pose[2])], 0.0, True, "no_path")
                 return self.last_command
+            path[-1] = self.goal
             self.path = path
             self.replan_count += 1
         cmd = self.planner.plan(pose, self.goal, self.path)

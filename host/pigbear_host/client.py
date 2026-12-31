@@ -96,7 +96,10 @@ def _iso_now() -> str:
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, float(value)))
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError("控制目标必须是有限数值")
+    return max(lo, min(hi, value))
 
 
 class RobotClient:
@@ -117,6 +120,10 @@ class RobotClient:
         event_limit: int = 500,
         ack_limit: int = 200,
     ) -> None:
+        for value in (command_interval_s, heartbeat_interval_s, link_timeout_s, record_interval_s,
+                      wheel_radius_m, track_width_m):
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError("intervals and vehicle dimensions must be finite and positive")
         if command_interval_s >= proto.COMMAND_TIMEOUT_S:
             raise ValueError("command_interval_s must be well below the 500 ms robot timeout")
         self.config = ClientConfig(
@@ -137,6 +144,7 @@ class RobotClient:
         self.connected: bool = False
         self.status: str = "disconnected"  # disconnected | connected | link_stale
         self.last_disconnect_reason: str = ""
+        self.source = ""
         self.last_error: str = ""
 
         # Protocol receive state
@@ -191,9 +199,7 @@ class RobotClient:
         self.records: List[Dict[str, Any]] = []
         self._last_record_time: float = -math.inf
 
-    # ------------------------------------------------------------------ #
     # Time and logging helpers
-    # ------------------------------------------------------------------ #
     @staticmethod
     def _now(now: Optional[float]) -> float:
         return time.monotonic() if now is None else float(now)
@@ -223,9 +229,7 @@ class RobotClient:
         self.events.append(entry)
         return entry
 
-    # ------------------------------------------------------------------ #
     # Connection management
-    # ------------------------------------------------------------------ #
     @property
     def transport_description(self) -> str:
         return self.transport.description if self.transport is not None else "未连接"
@@ -256,10 +260,34 @@ class RobotClient:
         self.estimated_speed = 0.0
         self.estimated_angular = 0.0
         self.mode_target = int(Mode.IDLE)
-        if self.navigation is not None:
-            self.navigation.path = []
-            self.navigation.last_command = DWACommand(0.0, 0.0, [], 0.0, True, "idle")
-            self.navigation.last_replan_time = -math.inf
+        self.records.clear()
+        self.events.clear()
+        self.acks.clear()
+        self._last_record_time = -math.inf
+        self.last_error = ""
+        self._cancel_motion()
+
+    def _cancel_motion(self) -> None:
+        self.arm_requested = False
+        self.nav_command = None
+        self.commanded = (0.0, 0.0)
+        self.linear_setpoint = self.angular_setpoint = 0.0
+        self.pitch_target_deg = self.roll_target_deg = 0.0
+        self.suspension_targets_mm = [60.0] * 4
+        self.clear_goal()
+
+    def _feedback_age(self, now: float) -> float:
+        return now - (self.last_telemetry_time if self.last_telemetry is not None else self._connected_at)
+
+    def _check_feedback(self, now: float) -> None:
+        age = self._feedback_age(now)
+        if age >= min(self.config.link_timeout_s, proto.COMMAND_TIMEOUT_S):
+            if self.status != "link_stale":
+                self._log(now, "error", "遥测超时", f"{age:.2f} s 未更新，撤销使能")
+                self._cancel_motion()
+                self.status = "link_stale"
+        elif self.status == "link_stale" and self.last_telemetry is not None:
+            self.status = "connected"
 
     def _attach(self, transport: Transport, now: Optional[float] = None) -> bool:
         now = self._now(now)
@@ -267,6 +295,7 @@ class RobotClient:
             self.disconnect("切换连接")
         self._reset_session()
         self.transport = transport
+        self.source = transport.description
         self.connected = True
         self.status = "connected"
         self.last_disconnect_reason = ""
@@ -312,6 +341,14 @@ class RobotClient:
         now = time.monotonic()
         transport = self.transport
         was_linked = self.connected or transport is not None
+        self._cancel_motion()
+        if self.connected and transport is not None and self.last_command is not None and self.last_command.arm:
+            stop = proto.Command(mode_target=int(Mode.ESTOP if self._estop_latched else Mode.IDLE),
+                                 suspension_target_mm=[0.0] * 4)
+            try:
+                transport.write(proto.encode_message(stop, self._tx_seq & 0xFF))
+            except TransportError as exc:
+                self._log(now, "error", "停止指令未送达", str(exc))
         self.transport = None
         self.connected = False
         self.status = "disconnected"
@@ -329,9 +366,7 @@ class RobotClient:
         if was_linked:
             self._log(now, "warning", "连接已断开", reason)
 
-    # ------------------------------------------------------------------ #
     # Frame handling
-    # ------------------------------------------------------------------ #
     def _send_frame(self, message: proto.Message, now: float) -> bool:
         if not self.connected or self.transport is None:
             return False
@@ -401,8 +436,7 @@ class RobotClient:
                     int(proto.AckStatus.INVALID),
                     int(proto.AckStatus.ESTOP_ACTIVE),
                 ):
-                    self.arm_requested = False
-                    self.nav_command = None
+                    self._cancel_motion()
             else:
                 self._last_reject_key = None
             # Keep last_rx_time fresh on ACK too (link liveness).
@@ -423,11 +457,23 @@ class RobotClient:
             self.last_rx_time = now
 
     def _apply_telemetry(self, t: proto.Telemetry, now: float) -> None:
+        if self.last_telemetry is not None:
+            delta = (int(t.timestamp_ms) - int(self.last_telemetry.timestamp_ms)) & 0xFFFFFFFF
+            if delta == 0 and int(t.mode) != int(Mode.ESTOP) and not t.fault_flags:
+                return
+            if delta >= 0x80000000:
+                self._cancel_motion()
+                self._last_odom_ts_ms = None
+                self._log(now, "warning", "设备时钟回退", "已撤销使能")
+            if delta == 0:
+                now = self.last_telemetry_time
+        if t.fault_flags and self.arm_requested:
+            self._cancel_motion()
+            self._log(now, "error", "设备故障，已撤销使能", f"0x{int(t.fault_flags):02X}")
         self.last_telemetry = t
         self.last_telemetry_time = now
         self.last_rx_time = now
 
-        # --- odometry from quantised wheel rpm + yaw rate -----------------
         ts_ms = int(t.timestamp_ms)
         if self._last_odom_ts_ms is None:
             dt_s = 0.0
@@ -453,14 +499,11 @@ class RobotClient:
         self.estimated_speed = v_est
         self.estimated_angular = w_est
 
-        # --- ESTOP latch mirrored from telemetry --------------------------
         if int(t.mode) == int(Mode.ESTOP) and not self._estop_latched and now >= self._ignore_estop_until:
             self._estop_latched = True
-            self.arm_requested = False
-            self.nav_command = None
-            self._log(now, "warning", "机器人处于急停锁存", "需发送 clear_estop 解除")
+            self._cancel_motion()
+            self._log(now, "warning", "急停锁存")
 
-        # --- periodic history sample ---------------------------------------
         if now - self._last_record_time >= self.config.record_interval_s or not self.records:
             self._append_record(now, t)
 
@@ -506,15 +549,14 @@ class RobotClient:
             del self.records[: len(self.records) - limit]
         self._last_record_time = now
 
-    # ------------------------------------------------------------------ #
     # Polling and periodic TX
-    # ------------------------------------------------------------------ #
     def poll(self, now: Optional[float] = None) -> int:
         """Read all currently available bytes, dispatch frames. Returns frames processed."""
         now = self._now(now)
         processed = 0
         if not self.connected or self.transport is None:
             return 0
+        self._check_feedback(now)
         for _ in range(16):
             try:
                 data = self.transport.read(4096)
@@ -538,17 +580,7 @@ class RobotClient:
             if len(data) < 4096:
                 break
 
-        if self.connected:
-            age = now - self.last_rx_time
-            if age > self.config.link_timeout_s:
-                if self.status != "link_stale":
-                    self.status = "link_stale"
-                    if self.arm_requested:
-                        self.arm_requested = False
-                        self.nav_command = None
-                    self._log(now, "error", "链路超时", f"{age:.1f} s 未收到机器人数据，已撤销使能请求")
-            elif self.status == "link_stale":
-                self.status = "connected"
+        self._check_feedback(now)
         return processed
 
     def tick(self, now: Optional[float] = None) -> None:
@@ -566,9 +598,7 @@ class RobotClient:
             self._next_command_time = now + self.config.command_interval_s
             self._transmit_command(now)
 
-    # ------------------------------------------------------------------ #
     # COMMAND construction / transmission
-    # ------------------------------------------------------------------ #
     def _build_command(self, now: float) -> proto.Command:
         if self._estop_latched:
             self.nav_command = None
@@ -657,9 +687,7 @@ class RobotClient:
             self._next_command_time = now + self.config.command_interval_s
         return ok
 
-    # ------------------------------------------------------------------ #
     # User-facing control API
-    # ------------------------------------------------------------------ #
     def set_mode(self, mode: Union[int, Mode]) -> None:
         value = int(mode)
         if value not in (int(Mode.IDLE), int(Mode.MANUAL), int(Mode.AUTO)):
@@ -674,14 +702,21 @@ class RobotClient:
         now = self._now(None)
         if not self.connected:
             return False
-        if self._estop_latched:
+        self.poll(now)
+        if not self.connected or self.status != "connected" or self.last_telemetry is None:
+            self._log(now, "warning", "无法使能", "等待遥测")
+            return False
+        if self.last_telemetry.fault_flags:
+            self._log(now, "warning", "无法使能", "设备故障未解除")
+            return False
+        if self._estop_latched or self.last_telemetry.mode == int(Mode.ESTOP):
             self._log(now, "warning", "无法使能", "急停锁存中，请先解除急停")
             return False
         if int(self.mode_target) not in (int(Mode.MANUAL), int(Mode.AUTO)):
             self._log(now, "warning", "无法使能", "请先选择 MANUAL 或 AUTO 模式")
             return False
         self.arm_requested = True
-        return self.send_command_now(now)
+        return self.send_command_now(now) and self.arm_requested
 
     def disarm(self) -> None:
         self.arm_requested = False
@@ -697,7 +732,8 @@ class RobotClient:
     def emergency_stop(self) -> bool:
         now = self._now(None)
         self._estop_latched = True
-        self.arm_requested = False
+        self._cancel_motion()
+        self._clear_estop_pending = False
         self._clear_faults_pending = False
         self.nav_command = None
         self._log(now, "error", "上位机发出急停", "COMMAND mode_target=ESTOP")
@@ -714,13 +750,18 @@ class RobotClient:
 
     def request_clear_faults(self) -> bool:
         now = self._now(None)
+        if self._estop_latched:
+            return False
+        self._cancel_motion()
         self._clear_faults_pending = True
         self._log(now, "info", "上位机请求清除可恢复故障", "COMMAND clear_faults")
         return self.send_command_now(now)
 
     def set_manual_velocity(self, linear_mps: float, angular_rps: float) -> None:
-        self.linear_setpoint = _clamp(linear_mps, -proto.LIMIT_LINEAR_MPS, proto.LIMIT_LINEAR_MPS)
-        self.angular_setpoint = _clamp(angular_rps, -proto.LIMIT_ANGULAR_RPS, proto.LIMIT_ANGULAR_RPS)
+        self.linear_setpoint, self.angular_setpoint = (
+            _clamp(linear_mps, -proto.LIMIT_LINEAR_MPS, proto.LIMIT_LINEAR_MPS),
+            _clamp(angular_rps, -proto.LIMIT_ANGULAR_RPS, proto.LIMIT_ANGULAR_RPS),
+        )
 
     def set_suspension_targets(self, values: Sequence[float]) -> None:
         if len(values) != 4:
@@ -730,18 +771,19 @@ class RobotClient:
         ]
 
     def set_attitude_targets(self, pitch_deg: float, roll_deg: float) -> None:
-        self.pitch_target_deg = _clamp(pitch_deg, -15.0, 15.0)
-        self.roll_target_deg = _clamp(roll_deg, -15.0, 15.0)
+        self.pitch_target_deg, self.roll_target_deg = (
+            _clamp(pitch_deg, -15.0, 15.0), _clamp(roll_deg, -15.0, 15.0)
+        )
 
     def set_goal(self, x: float, y: float) -> bool:
-        if self.navigation is None:
+        if self.navigation is None or not (math.isfinite(x) and math.isfinite(y)):
             return False
         ok = self.navigation.set_goal((float(x), float(y)))
         self.nav_command = None
         now = self._now(None)
         if ok and self.navigation.goal is not None:
             gx, gy = self.navigation.goal
-            self._log(now, "info", "已设置导航目标", f"({gx:.2f}, {gy:.2f}) m，A* + DWA 将在 AUTO 模式下闭环")
+            self._log(now, "info", "已设置导航目标", f"({gx:.2f}, {gy:.2f}) m")
         else:
             self._log(now, "warning", "导航目标不可用", f"({x:.2f}, {y:.2f}) m 附近没有可通行栅格")
         return ok
@@ -751,12 +793,10 @@ class RobotClient:
             self.navigation.clear_goal()
         self.nav_command = None
 
-    # ------------------------------------------------------------------ #
     # Derived state for the UI / reports
-    # ------------------------------------------------------------------ #
     @property
     def is_robot_armed(self) -> bool:
-        return self.last_telemetry is not None and int(self.last_telemetry.mode) in (
+        return self.status == "connected" and self.last_telemetry is not None and int(self.last_telemetry.mode) in (
             int(Mode.MANUAL),
             int(Mode.AUTO),
         )
@@ -780,7 +820,7 @@ class RobotClient:
         return max(0.0, time.monotonic() - self.last_rx_time)
 
     def active_alarms(self) -> List[Any]:
-        if self.last_telemetry is None:
+        if self.status != "connected" or self.last_telemetry is None:
             return []
         return evaluate_active_alarms(self.last_telemetry, self.thresholds)
 
@@ -813,7 +853,7 @@ class RobotClient:
         hello = self.hello
         nav = self.navigation
         return {
-            "transport": self.transport_description,
+            "transport": self.source or self.transport_description,
             "connected": self.connected,
             "status": self.status,
             "firmware": f"v{hello.fw_major}.{hello.fw_minor}.{hello.fw_patch}" if hello is not None else "—",
@@ -827,9 +867,7 @@ class RobotClient:
             "mode": mode_label(self.last_telemetry.mode) if self.last_telemetry is not None else "—",
         }
 
-    # ------------------------------------------------------------------ #
     # Export
-    # ------------------------------------------------------------------ #
     def export_csv(self, path: Union[str, Path]) -> Path:
         return export_csv(self.records, path)
 

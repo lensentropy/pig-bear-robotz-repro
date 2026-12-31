@@ -64,11 +64,17 @@
       "candidate_rated_speed_m_s": 0.08,
       "holding_uses_brake": true
     },
+    "main_board": {
+      "supply": "P1",
+      "load_5v_a": 0.45,
+      "converter_efficiency": 0.85
+    },
     "power_5v": {
+      "supply": "P2",
       "voltage_v": 5.0,
       "converter_efficiency": 0.85,
       "converter_min_input_v": 7.5,
-      "shared_input_limit_a": 1.8,
+      "combined_output_limit_a": 1.8,
       "forbidden_load_classes": [
         "traction",
         "actuator",
@@ -82,12 +88,7 @@
           "allowed_load_class": "low_voltage",
           "loads": [
             {
-              "name": "主控与通信",
-              "current_a": 0.45,
-              "class": "low_voltage"
-            },
-            {
-              "name": "状态显示",
+              "name": "绿板逻辑与指示",
               "current_a": 0.25,
               "class": "low_voltage"
             }
@@ -152,8 +153,17 @@
           "max_drop_percent": 3.0,
           "min_load_voltage_v": 9.0
         },
+        "logic_main": {
+          "label": "P1 主控板输入支路",
+          "cable_length_m": 0.6,
+          "cross_section_mm2": 0.75,
+          "ampacity_a": 6.0,
+          "fuse_a": 2.0,
+          "max_drop_percent": 3.0,
+          "min_load_voltage_v": 7.5
+        },
         "logic_5v": {
-          "label": "5V电源板输入支路",
+          "label": "P2 双路电源板输入支路",
           "cable_length_m": 0.6,
           "cross_section_mm2": 0.75,
           "ampacity_a": 6.0,
@@ -360,23 +370,17 @@
       "voltage_v": 5.0,
       "converter_efficiency": 0.85,
       "converter_min_input_v": 7.5,
-      "shared_input_limit_a": 1.8,
+      "combined_output_limit_a": 1.8,
       "channels": [
         {
           "name": "5V_A",
           "max_current_a": 1.5,
-          "total_current_a": 0.7,
-          "power_w": 3.5,
-          "utilization": 0.4666666666666666,
+          "total_current_a": 0.25,
+          "power_w": 1.25,
+          "utilization": 0.16666666666666666,
           "loads": [
             {
-              "name": "主控与通信",
-              "class": "low_voltage",
-              "current_a": 0.45,
-              "power_w": 2.25
-            },
-            {
-              "name": "状态显示",
+              "name": "绿板逻辑与指示",
               "class": "low_voltage",
               "current_a": 0.25,
               "power_w": 1.25
@@ -405,26 +409,28 @@
           ]
         }
       ],
-      "total_5v_current_a": 1.25,
-      "total_5v_dc_power_w": 6.25,
-      "input_power_w": 7.352941176470589,
-      "input_current_at_nominal_a": 0.6127450980392157,
-      "input_current_at_low_a": 0.700280112044818,
+      "total_5v_current_a": 0.8,
+      "total_5v_dc_power_w": 4.0,
+      "input_power_w": 4.705882352941177,
+      "input_current_at_nominal_a": 0.39215686274509803,
+      "input_current_at_low_a": 0.4481792717086835,
       "only_low_voltage": true
     },
     "branch_powers_w": {
       "traction": 209.01002353940493,
       "actuator": 33.05860023925797,
-      "logic_5v": 7.352941176470589
+      "logic_main": 2.6470588235294117,
+      "logic_5v": 4.705882352941177
     },
     "branch_resistances_ohm": {
       "main": 0.00431,
       "traction": 0.0082752,
       "actuator": 0.020687999999999998,
+      "logic_main": 0.027583999999999997,
       "logic_5v": 0.027583999999999997
     },
     "peak": {
-      "definition": "四轮主驱同时按设计轮端扭矩与最高车速、四缸同时按设计推力与设计速度、5V双路同时按全部负载电流；保守并发假设",
+      "definition": "四轮主驱同时按设计轮端扭矩与最高车速、四缸同时按设计推力与设计速度、主控板及双路电源按全部负载电流；保守并发假设",
       "motor_current_per_motor_a": 8.970271246222108,
       "traction_mech_power_w": 107.6432549546653,
       "traction_copper_loss_w": 80.46576623079913,
@@ -433,99 +439,120 @@
       "logic_bus_power_w": 7.352941176470589,
       "total_bus_power_w": 249.42156495513348,
       "motor_required_bus_voltage_v": 5.442567811555527,
-      "battery_current_nominal_a": 21.178285561927,
-      "battery_current_low_a": 24.348533466764835,
-      "battery_power_nominal_w": 254.13942674312403,
-      "battery_power_low_w": 255.65960140103076,
+      "battery_current_nominal_a": 21.177873672158878,
+      "battery_current_low_a": 24.34791173542563,
+      "battery_power_nominal_w": 254.13448406590652,
+      "battery_power_low_w": 255.65307322196912,
       "min_load_voltage_requirements_v": {
         "traction": 9.0,
         "actuator": 9.0,
+        "logic_main": 7.5,
         "logic_5v": 7.5
       }
     },
     "operating_points": {
       "nominal": {
         "source_voltage_v": 12.0,
-        "bus_voltage_v": 11.908721589228094,
-        "battery_current_a": 21.178285561927,
-        "main_drop_v": 0.09127841077190624,
-        "main_drop_percent": 0.7606534230992186,
-        "main_wire_loss_w": 1.9331202489662855,
-        "branch_power_at_distribution_w": 252.2063064941577,
-        "battery_power_w": 254.13942674312403,
-        "total_wire_loss_w": 4.717861787990508,
+        "bus_voltage_v": 11.908723364472994,
+        "battery_current_a": 21.177873672158878,
+        "main_drop_v": 0.09127663552700582,
+        "main_drop_percent": 0.7606386293917151,
+        "main_wire_loss_w": 1.9330450564105957,
+        "branch_power_at_distribution_w": 252.2014390094959,
+        "battery_power_w": 254.13448406590652,
+        "total_wire_loss_w": 4.712919110773031,
         "branches": {
           "traction": {
             "power_w": 209.01002353940493,
-            "load_voltage_v": 11.761667633902249,
-            "upstream_voltage_v": 11.908721589228094,
-            "current_a": 17.77044123717176,
-            "drop_v": 0.14705395532584475,
-            "drop_percent": 1.2348424994573794,
-            "wire_loss_w": 2.6132136718115873,
+            "load_voltage_v": 11.761669431623726,
+            "upstream_voltage_v": 11.908723364472994,
+            "current_a": 17.7704385210349,
+            "drop_v": 0.1470539328492677,
+            "drop_percent": 1.2348421266377732,
+            "wire_loss_w": 2.613212872974312,
             "resistance_ohm": 0.0082752
           },
           "actuator": {
             "power_w": 33.05860023925797,
-            "load_voltage_v": 11.851012060433238,
-            "upstream_voltage_v": 11.908721589228094,
-            "current_a": 2.7895170531156683,
-            "drop_v": 0.05770952879485591,
-            "drop_percent": 0.48459885775696065,
-            "wire_loss_w": 0.16098171470052314,
+            "load_voltage_v": 11.851013844365147,
+            "upstream_voltage_v": 11.908723364472994,
+            "current_a": 2.78951663320995,
+            "drop_v": 0.05770952010784747,
+            "drop_percent": 0.48459871257074355,
+            "wire_loss_w": 0.1609816662354045,
             "resistance_ohm": 0.020687999999999998
           },
+          "logic_main": {
+            "power_w": 2.6470588235294117,
+            "load_voltage_v": 11.902588861177968,
+            "upstream_voltage_v": 11.908723364472994,
+            "current_a": 0.22239353592756453,
+            "drop_v": 0.006134503295026406,
+            "drop_percent": 0.05151268618202452,
+            "wire_loss_w": 0.0013642738789401143,
+            "resistance_ohm": 0.027583999999999997
+          },
           "logic_5v": {
-            "power_w": 7.352941176470589,
-            "load_voltage_v": 11.891665649767187,
-            "upstream_voltage_v": 11.908721589228094,
-            "current_a": 0.6183272716395741,
-            "drop_v": 0.017055939460906444,
-            "drop_percent": 0.14322225381718734,
-            "wire_loss_w": 0.010546152512111764,
+            "power_w": 4.705882352941177,
+            "load_voltage_v": 11.897813203369878,
+            "upstream_voltage_v": 11.908723364472994,
+            "current_a": 0.3955249819864633,
+            "drop_v": 0.010910161103115712,
+            "drop_percent": 0.09161486726330155,
+            "wire_loss_w": 0.004315241273778816,
             "resistance_ohm": 0.027583999999999997
           }
         }
       },
       "low_voltage": {
         "source_voltage_v": 10.5,
-        "bus_voltage_v": 10.395057820758243,
-        "battery_current_a": 24.348533466764835,
-        "main_drop_v": 0.10494217924175686,
-        "main_drop_percent": 0.99944932611197,
-        "main_wire_loss_w": 2.5551881633431406,
-        "branch_power_at_distribution_w": 253.1044132376876,
-        "battery_power_w": 255.65960140103076,
-        "total_wire_loss_w": 6.238036445897245,
+        "bus_voltage_v": 10.395060500420314,
+        "battery_current_a": 24.34791173542563,
+        "main_drop_v": 0.10493949957968596,
+        "main_drop_percent": 0.9994238055208186,
+        "main_wire_loss_w": 2.555057673325892,
+        "branch_power_at_distribution_w": 253.0980155486432,
+        "battery_power_w": 255.65307322196912,
+        "total_wire_loss_w": 6.231508266835583,
         "branches": {
           "traction": {
             "power_w": 209.01002353940493,
-            "load_voltage_v": 10.225919013327927,
-            "upstream_voltage_v": 10.395057820758243,
-            "current_a": 20.439241037112872,
-            "drop_v": 0.16913880743031662,
-            "drop_percent": 1.6271079040326029,
-            "wire_loss_w": 3.457068853798055,
+            "load_voltage_v": 10.225921738057576,
+            "upstream_voltage_v": 10.395060500420314,
+            "current_a": 20.439235591011535,
+            "drop_v": 0.1691387623627385,
+            "drop_percent": 1.627107051045057,
+            "wire_loss_w": 3.4570670115041304,
             "resistance_ohm": 0.0082752
           },
           "actuator": {
             "power_w": 33.05860023925797,
-            "load_voltage_v": 10.328843600833899,
-            "upstream_voltage_v": 10.395057820758243,
-            "current_a": 3.2006100118109044,
-            "drop_v": 0.06621421992434406,
-            "drop_percent": 0.636977889551693,
-            "wire_loss_w": 0.21192589521410443,
+            "load_voltage_v": 10.328846297785077,
+            "upstream_voltage_v": 10.395060500420314,
+            "current_a": 3.200609176103925,
+            "drop_v": 0.06621420263523703,
+            "drop_percent": 0.6369775590296922,
+            "wire_loss_w": 0.2119257845427474,
             "resistance_ohm": 0.020687999999999998
           },
+          "logic_main": {
+            "power_w": 2.6470588235294117,
+            "load_voltage_v": 10.388031597022565,
+            "upstream_voltage_v": 10.395060500420314,
+            "current_a": 0.2548181336190887,
+            "drop_v": 0.007028903397749531,
+            "drop_percent": 0.06761772475942131,
+            "wire_loss_w": 0.001791092045203257,
+            "resistance_ohm": 0.027583999999999997
+          },
           "logic_5v": {
-            "power_w": 7.352941176470589,
-            "load_voltage_v": 10.375509524944516,
-            "upstream_voltage_v": 10.395057820758243,
-            "current_a": 0.7086824178410563,
-            "drop_v": 0.019548295813727634,
-            "drop_percent": 0.1880537477597381,
-            "wire_loss_w": 0.013853533541944744,
+            "power_w": 4.705882352941177,
+            "load_voltage_v": 10.382558084564195,
+            "upstream_voltage_v": 10.395060500420314,
+            "current_a": 0.45324883469108035,
+            "drop_v": 0.012502415856118887,
+            "drop_percent": 0.12027266080474823,
+            "wire_loss_w": 0.005666705417609113,
             "resistance_ohm": 0.027583999999999997
           }
         }
@@ -777,7 +804,7 @@
       {
         "category": "5V电源",
         "item": "5V_A 电流 ≤ 单路限值",
-        "value": 0.7,
+        "value": 0.25,
         "unit": "A",
         "limit": 1.5,
         "operator": "<=",
@@ -797,7 +824,7 @@
       {
         "category": "5V电源",
         "item": "双路总电流 ≤ 5V转换器共享限值",
-        "value": 1.25,
+        "value": 0.8,
         "unit": "A",
         "limit": 1.8,
         "operator": "<=",
@@ -807,7 +834,7 @@
       {
         "category": "线压降",
         "item": "干线压降率 ≤ 限值（低压极限）",
-        "value": 0.99944932611197,
+        "value": 0.9994238055208186,
         "unit": "%",
         "limit": 2.0,
         "operator": "<=",
@@ -817,7 +844,7 @@
       {
         "category": "线路",
         "item": "干线电流 ≤ 保险丝额定",
-        "value": 24.348533466764835,
+        "value": 24.34791173542563,
         "unit": "A",
         "limit": 30.0,
         "operator": "<=",
@@ -827,7 +854,7 @@
       {
         "category": "线路",
         "item": "干线电流 ≤ 载流量",
-        "value": 24.348533466764835,
+        "value": 24.34791173542563,
         "unit": "A",
         "limit": 40.0,
         "operator": "<=",
@@ -837,7 +864,7 @@
       {
         "category": "线压降",
         "item": "主驱支路压降率 ≤ 限值（低压极限）",
-        "value": 1.6271079040326029,
+        "value": 1.627107051045057,
         "unit": "%",
         "limit": 3.0,
         "operator": "<=",
@@ -847,7 +874,7 @@
       {
         "category": "低电压",
         "item": "主驱支路负载端电压 ≥ 最低需求（低压极限）",
-        "value": 10.225919013327927,
+        "value": 10.225921738057576,
         "unit": "V",
         "limit": 9.0,
         "operator": ">=",
@@ -857,7 +884,7 @@
       {
         "category": "线路",
         "item": "主驱支路电流 ≤ 保险丝额定",
-        "value": 20.439241037112872,
+        "value": 20.439235591011535,
         "unit": "A",
         "limit": 25.0,
         "operator": "<=",
@@ -867,7 +894,7 @@
       {
         "category": "线路",
         "item": "主驱支路电流 ≤ 载流量",
-        "value": 20.439241037112872,
+        "value": 20.439235591011535,
         "unit": "A",
         "limit": 30.0,
         "operator": "<=",
@@ -877,7 +904,7 @@
       {
         "category": "线压降",
         "item": "执行器支路压降率 ≤ 限值（低压极限）",
-        "value": 0.636977889551693,
+        "value": 0.6369775590296922,
         "unit": "%",
         "limit": 3.0,
         "operator": "<=",
@@ -887,7 +914,7 @@
       {
         "category": "低电压",
         "item": "执行器支路负载端电压 ≥ 最低需求（低压极限）",
-        "value": 10.328843600833899,
+        "value": 10.328846297785077,
         "unit": "V",
         "limit": 9.0,
         "operator": ">=",
@@ -897,7 +924,7 @@
       {
         "category": "线路",
         "item": "执行器支路电流 ≤ 保险丝额定",
-        "value": 3.2006100118109044,
+        "value": 3.200609176103925,
         "unit": "A",
         "limit": 5.0,
         "operator": "<=",
@@ -907,7 +934,7 @@
       {
         "category": "线路",
         "item": "执行器支路电流 ≤ 载流量",
-        "value": 3.2006100118109044,
+        "value": 3.200609176103925,
         "unit": "A",
         "limit": 10.0,
         "operator": "<=",
@@ -916,18 +943,18 @@
       },
       {
         "category": "线压降",
-        "item": "5V电源板输入支路压降率 ≤ 限值（低压极限）",
-        "value": 0.1880537477597381,
+        "item": "P1 主控板输入支路压降率 ≤ 限值（低压极限）",
+        "value": 0.06761772475942131,
         "unit": "%",
         "limit": 3.0,
         "operator": "<=",
         "status": "PASS",
-        "note": "上游10.395 V，负载端10.376 V"
+        "note": "上游10.395 V，负载端10.388 V"
       },
       {
         "category": "低电压",
-        "item": "5V电源板输入支路负载端电压 ≥ 最低需求（低压极限）",
-        "value": 10.375509524944516,
+        "item": "P1 主控板输入支路负载端电压 ≥ 最低需求（低压极限）",
+        "value": 10.388031597022565,
         "unit": "V",
         "limit": 7.5,
         "operator": ">=",
@@ -936,8 +963,8 @@
       },
       {
         "category": "线路",
-        "item": "5V电源板输入支路电流 ≤ 保险丝额定",
-        "value": 0.7086824178410563,
+        "item": "P1 主控板输入支路电流 ≤ 保险丝额定",
+        "value": 0.2548181336190887,
         "unit": "A",
         "limit": 2.0,
         "operator": "<=",
@@ -946,8 +973,48 @@
       },
       {
         "category": "线路",
-        "item": "5V电源板输入支路电流 ≤ 载流量",
-        "value": 0.7086824178410563,
+        "item": "P1 主控板输入支路电流 ≤ 载流量",
+        "value": 0.2548181336190887,
+        "unit": "A",
+        "limit": 6.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "未计温度/线束降额"
+      },
+      {
+        "category": "线压降",
+        "item": "P2 双路电源板输入支路压降率 ≤ 限值（低压极限）",
+        "value": 0.12027266080474823,
+        "unit": "%",
+        "limit": 3.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "上游10.395 V，负载端10.383 V"
+      },
+      {
+        "category": "低电压",
+        "item": "P2 双路电源板输入支路负载端电压 ≥ 最低需求（低压极限）",
+        "value": 10.382558084564195,
+        "unit": "V",
+        "limit": 7.5,
+        "operator": ">=",
+        "status": "PASS",
+        "note": "最低需求取线束限值、驱动器最低电压及电机所需母线电压的最大值"
+      },
+      {
+        "category": "线路",
+        "item": "P2 双路电源板输入支路电流 ≤ 保险丝额定",
+        "value": 0.45324883469108035,
+        "unit": "A",
+        "limit": 2.0,
+        "operator": "<=",
+        "status": "PASS",
+        "note": "低压极限峰值并发"
+      },
+      {
+        "category": "线路",
+        "item": "P2 双路电源板输入支路电流 ≤ 载流量",
+        "value": 0.45324883469108035,
         "unit": "A",
         "limit": 6.0,
         "operator": "<=",
@@ -959,7 +1026,7 @@
         "item": "主驱工作点所需母线电压 ≤ 主驱负载端电压（低压极限）",
         "value": 5.442567811555527,
         "unit": "V",
-        "limit": 10.225919013327927,
+        "limit": 10.225921738057576,
         "operator": "<=",
         "status": "PASS",
         "note": "Ke·ω + I·R + 驱动器压降；采用设计转矩与最高车速"
@@ -967,7 +1034,7 @@
       {
         "category": "电池",
         "item": "峰值并发电池电流 ≤ 峰值放电能力",
-        "value": 24.348533466764835,
+        "value": 24.34791173542563,
         "unit": "A",
         "limit": 60.0,
         "operator": "<=",
@@ -1011,8 +1078,8 @@
       "静态侧倾因子SSF=T/(2h)=0.727<1：横向无侧倾约束时稳定角仅36.03°，需限制横向加速度并避免侧坡/急转。"
     ],
     "summary": {
-      "checks_total": 37,
-      "checks_passed": 37,
+      "checks_total": 41,
+      "checks_passed": 41,
       "checks_failed": 0,
       "all_checks_passed": true,
       "warnings_count": 3

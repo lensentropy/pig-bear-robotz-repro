@@ -13,8 +13,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ASSUMPTIONS = HERE / "assumptions.json"
-REQUIRED_BRANCHES = ("main", "traction", "actuator", "logic_5v")
-LOAD_BRANCHES = ("traction", "actuator", "logic_5v")
+REQUIRED_BRANCHES = ("main", "traction", "actuator", "logic_main", "logic_5v")
+LOAD_BRANCHES = ("traction", "actuator", "logic_main", "logic_5v")
 EPS = 1e-9
 
 
@@ -115,9 +115,12 @@ def validate_assumptions(data):
     if _field(act, "holding_uses_brake", "actuator") is not True:
         raise ValueError("actuator.holding_uses_brake 必须为 true（驻坡由机械制动保持）")
 
+    board = _field(data, "main_board", "root")
+    _n(board, "load_5v_a", "main_board", lo=0.0, strict_lo=True)
+    _n(board, "converter_efficiency", "main_board", lo=0.0, hi=1.0, strict_lo=True)
     p5 = _field(data, "power_5v", "root")
     for key in ("voltage_v", "converter_efficiency", "converter_min_input_v",
-                "shared_input_limit_a"):
+                "combined_output_limit_a"):
         _n(p5, key, "power_5v", lo=0.0, strict_lo=True)
     _n(p5, "converter_efficiency", "power_5v", lo=0.0, hi=1.0)
     forbidden = set(_field(p5, "forbidden_load_classes", "power_5v"))
@@ -597,20 +600,23 @@ def compute(data):
         })
         _add_check(checks, "5V电源", f"{ch['name']} 电流 ≤ 单路限值", ch_current, "A", ch_limit, "<=",
                    f"仅低压负载；单路限值{ch_limit:g} A")
-    shared_limit = float(p5["shared_input_limit_a"])
+    shared_limit = float(p5["combined_output_limit_a"])
     p5_dc_power = p5_voltage * total_5v_current
-    logic_bus_power = p5_dc_power / p5_eta
+    main_board = data["main_board"]
+    board_power = 5.0 * float(main_board["load_5v_a"]) / float(main_board["converter_efficiency"])
+    aux_power = p5_dc_power / p5_eta
+    logic_bus_power = board_power + aux_power
     power_5v = {
         "voltage_v": p5_voltage,
         "converter_efficiency": p5_eta,
         "converter_min_input_v": float(p5["converter_min_input_v"]),
-        "shared_input_limit_a": shared_limit,
+        "combined_output_limit_a": shared_limit,
         "channels": channels_out,
         "total_5v_current_a": total_5v_current,
         "total_5v_dc_power_w": p5_dc_power,
-        "input_power_w": logic_bus_power,
-        "input_current_at_nominal_a": logic_bus_power / float(req["bus_nominal_v"]),
-        "input_current_at_low_a": logic_bus_power / float(req["bus_low_voltage_limit_v"]),
+        "input_power_w": aux_power,
+        "input_current_at_nominal_a": aux_power / float(req["bus_nominal_v"]),
+        "input_current_at_low_a": aux_power / float(req["bus_low_voltage_limit_v"]),
         "only_low_voltage": True,
     }
     _add_check(checks, "5V电源", "双路总电流 ≤ 5V转换器共享限值", total_5v_current, "A",
@@ -628,7 +634,8 @@ def compute(data):
     branch_powers = {
         "traction": traction_bus,
         "actuator": act_bus_total,
-        "logic_5v": logic_bus_power,
+        "logic_main": board_power,
+        "logic_5v": aux_power,
     }
     rho = float(wiring["copper_resistivity_ohm_mm2_per_m"])
     branch_resistors = {}
@@ -649,11 +656,12 @@ def compute(data):
                         float(motor["driver_min_voltage_v"]), motor_required_bus_v),
         "actuator": max(float(wiring["branches"]["actuator"]["min_load_voltage_v"]),
                         float(act["driver_min_voltage_v"])),
+        "logic_main": float(wiring["branches"]["logic_main"]["min_load_voltage_v"]),
         "logic_5v": max(float(wiring["branches"]["logic_5v"]["min_load_voltage_v"]),
                         float(p5["converter_min_input_v"])),
     }
     peak = {
-        "definition": "四轮主驱同时按设计轮端扭矩与最高车速、四缸同时按设计推力与设计速度、5V双路同时按全部负载电流；保守并发假设",
+        "definition": "四轮主驱同时按设计轮端扭矩与最高车速、四缸同时按设计推力与设计速度、主控板及双路电源按全部负载电流；保守并发假设",
         "motor_current_per_motor_a": motor_i_peak,
         "traction_mech_power_w": traction_mech,
         "traction_copper_loss_w": traction_copper,
@@ -886,7 +894,7 @@ def build_rows(data, res):
         rows.append(_csv_row("5V电源", f"{ch['name']} 合计电流", ch["total_current_a"], "A",
                              ch["max_current_a"], "INFO", f"单路限值{ch['max_current_a']:g} A"))
     rows.extend([
-        _csv_row("5V电源", "双路合计5V电流", p5["total_5v_current_a"], "A", p5["shared_input_limit_a"], "INFO", "仅低压负载"),
+        _csv_row("5V电源", "双路合计5V电流", p5["total_5v_current_a"], "A", p5["combined_output_limit_a"], "INFO", "仅低压负载"),
         _csv_row("5V电源", "5V直流功率", p5["total_5v_dc_power_w"], "W", None, "INFO", f"{p5['voltage_v']:g} V×总电流"),
         _csv_row("5V电源", "5V转换器12V侧输入功率", p5["input_power_w"], "W", None, "INFO", f"效率{p5['converter_efficiency']:g}"),
     ])
@@ -896,7 +904,8 @@ def build_rows(data, res):
         _csv_row("电源预算", "主驱支路母线功率", peak["traction_bus_power_w"], "W", None, "INFO",
                  f"机械{peak['traction_mech_power_w']:.2f} W + 铜损{peak['traction_copper_loss_w']:.2f} W，含驱动效率"),
         _csv_row("电源预算", "执行器支路母线功率", peak["actuator_bus_power_w"], "W", None, "INFO", "四缸并发"),
-        _csv_row("电源预算", "5V逻辑支路输入功率", peak["logic_bus_power_w"], "W", None, "INFO", "双路低压负载"),
+        _csv_row("电源预算", "主控板输入功率", res["branch_powers_w"]["logic_main"], "W", None, "INFO", "P1"),
+        _csv_row("电源预算", "逻辑支路输入总功率", peak["logic_bus_power_w"], "W", None, "INFO", "P1 + P2"),
         _csv_row("电源预算", "主驱所需母线电压", peak["motor_required_bus_voltage_v"], "V", None, "INFO", "Ke·ω+I·R+驱动器压降，设计转矩/最高速"),
     ])
     for key in REQUIRED_BRANCHES:

@@ -1,11 +1,3 @@
-/*
- * test_firmware.c — host-native unit/integration tests for the PIG-BEAR
- * firmware modules (protocol.c, control.c, sensors.c, motor_can.c, board pin
- * table).  Built and run by tests/run_tests.py with `python -m ziglang cc`.
- *
- * These tests verify the host-compiled C logic only. They say nothing about
- * real-board peripherals, clocks, CAN motors or boot — see docs/firmware.md.
- */
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1302,6 +1294,109 @@ static void test_suspension_feedback_invalid(void)
     CHECK(c.susp_pwm[1] == 0, "FR on target 60 mm -> pwm=%d", (int)c.susp_pwm[1]);
 }
 
+static void test_suspension_fault_latch_gates_actuator(void)
+{
+    ctrl_state_t c = make_ctrl(0);
+    float h[4] = {60.0f, 60.0f, 60.0f, 60.0f};
+    control_set_suspension_feedback(&c, h, true);
+    pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
+    cmd.suspension_dmm[0] = 800;
+    uint8_t detail = 0;
+    CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm");
+    tick_kick(&c, 0);
+    CHECK(c.susp_pwm[0] > 0 && c.wheel_rpm_out[0] == 80, "driving before feedback failure");
+
+    control_set_suspension_feedback(&c, h, false);
+    tick_kick(&c, 5);
+    CHECK((c.fault_flags & CTRL_FAULT_SUSPENSION) != 0, "SUSPENSION fault latched");
+    for (int i = 0; i < 4; ++i) {
+        CHECK(c.susp_pwm[i] == 0, "susp pwm %d neutral after fault", i);
+    }
+    CHECK(c.wheel_rpm_out[0] == 80 && c.armed, "wheels unaffected by suspension fault");
+
+    /* Feedback returns before clear_faults: latched fault must keep the
+     * suspension actuator disabled until the fault is explicitly cleared. */
+    control_set_suspension_feedback(&c, h, true);
+    tick_kick(&c, 10);
+    CHECK((c.fault_flags & CTRL_FAULT_SUSPENSION) != 0, "SUSPENSION fault stays latched");
+    for (int i = 0; i < 4; ++i) {
+        CHECK(c.susp_pwm[i] == 0 && c.susp_eff_target_mm[i] == 0.0f,
+              "latched fault keeps susp %d neutral", i);
+    }
+    CHECK(c.wheel_rpm_out[0] == 80, "wheels continue while suspension fault latched");
+
+    cmd.command_flags = PB_CMD_FLAG_ARM | PB_CMD_FLAG_CLEAR_FAULTS;
+    CHECK(control_apply_command(&c, &cmd, 2, 15, &detail) == PB_ACK_OK, "clear_faults + arm");
+    CHECK(c.fault_flags == 0, "SUSPENSION fault cleared (0x%02X)", c.fault_flags);
+    tick_kick(&c, 15);
+    CHECK(c.susp_pwm[0] > 0, "suspension resumes after explicit clear (pwm=%d)", (int)c.susp_pwm[0]);
+}
+
+static void test_rev_g_height_interlock(void)
+{
+    ctrl_state_t c = make_ctrl(0);
+    c.height_required = true;
+    const float h[4] = {60.0f, 60.0f, 60.0f, 60.0f};
+    pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
+    uint8_t detail;
+    CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm");
+    tick_kick(&c, 0);
+    control_set_suspension_feedback(&c, h, false);
+    tick_kick(&c, 5);
+    CHECK(!c.armed && c.mode == CTRL_MODE_IDLE, "Rev G stops on feedback loss");
+    for (unsigned i = 0; i < 4; ++i) {
+        CHECK(c.wheel_rpm_out[i] == 0 && c.susp_pwm[i] == 0, "outputs stopped");
+    }
+    control_set_suspension_feedback(&c, h, true);
+    CHECK(control_apply_command(&c, &cmd, 2, 10, &detail) == PB_ACK_FAULT, "explicit clear required");
+    pb_command_t clear = {0};
+    clear.command_flags = PB_CMD_FLAG_CLEAR_FAULTS;
+    CHECK(control_apply_command(&c, &clear, 3, 15, &detail) == PB_ACK_OK && !c.armed, "clear in idle");
+    CHECK(control_apply_command(&c, &cmd, 4, 20, &detail) == PB_ACK_OK, "manual restart");
+    cmd.mode_target = 99;
+    CHECK(control_apply_command(&c, &cmd, 5, 420, &detail) == PB_ACK_INVALID, "bad mode");
+    tick_kick(&c, 525);
+    CHECK(!c.armed && (c.fault_flags & CTRL_FAULT_LINK_TIMEOUT), "bad mode cannot refresh watchdog");
+}
+
+static void test_clear_faults_validation_and_relatch(void)
+{
+    uint8_t detail = 0;
+    ctrl_state_t c = make_ctrl(0);
+    pb_command_t cmd = cmd_arm(PB_MODE_MANUAL, 500, 0);
+    CHECK(control_apply_command(&c, &cmd, 1, 0, &detail) == PB_ACK_OK, "arm");
+    tick_kick(&c, 0);
+    control_tick(&c, 1005); /* no watchdog kick and no COMMAND: both latches trip */
+    CHECK((c.fault_flags & (CTRL_FAULT_WATCHDOG | CTRL_FAULT_LINK_TIMEOUT)) ==
+          (CTRL_FAULT_WATCHDOG | CTRL_FAULT_LINK_TIMEOUT), "watchdog+link latched (0x%02X)", c.fault_flags);
+    CHECK(!c.armed && c.mode == CTRL_MODE_IDLE, "safe stop");
+
+    pb_command_t bad = {0};
+    bad.mode_target = 7;
+    bad.command_flags = PB_CMD_FLAG_CLEAR_FAULTS;
+    CHECK(control_apply_command(&c, &bad, 2, 1010, &detail) == PB_ACK_INVALID &&
+          detail == PB_ACK_DETAIL_BAD_MODE, "invalid mode rejected");
+    CHECK((c.fault_flags & (CTRL_FAULT_WATCHDOG | CTRL_FAULT_LINK_TIMEOUT)) ==
+          (CTRL_FAULT_WATCHDOG | CTRL_FAULT_LINK_TIMEOUT),
+          "invalid command must not clear latched faults (0x%02X)", c.fault_flags);
+
+    pb_command_t idle = {0};
+    idle.mode_target = PB_MODE_IDLE;
+    idle.command_flags = PB_CMD_FLAG_CLEAR_FAULTS;
+    CHECK(control_apply_command(&c, &idle, 3, 1015, &detail) == PB_ACK_OK && detail == 0,
+          "valid clear_faults IDLE accepted");
+    CHECK(c.fault_flags == 0, "non-live latches cleared (0x%02X)", c.fault_flags);
+
+    ctrl_state_t h = make_ctrl(0);
+    tick_kick(&h, 0);
+    control_set_environment(&h, 75.0f, true, 50.0f, 50.0f, true, 11800u, true);
+    tick_kick(&h, 5);
+    CHECK((h.fault_flags & CTRL_FAULT_OVER_TEMP) != 0, "overtemp latched");
+    CHECK(control_apply_command(&h, &idle, 1, 10, &detail) == PB_ACK_OK, "clear IDLE while hot");
+    CHECK((h.fault_flags & CTRL_FAULT_OVER_TEMP) != 0,
+          "live overtemp re-latched in same command (0x%02X)", h.fault_flags);
+}
+
 static void test_attitude_loop_default_off(void)
 {
     ctrl_state_t c = make_ctrl(0);
@@ -1788,6 +1883,7 @@ static void test_board_pinout_table(void)
     static const pin_req_t req[] = {
         {"SWD_SWDIO", 'A', 13}, {"SWD_SWCLK", 'A', 14},
         {"USB_DM", 'A', 11}, {"USB_DP", 'A', 12},
+        {"ESTOP_N", 'E', 0}, {"READY_N", 'E', 1},
         {"CAN1_TX", 'B', 9}, {"CAN1_RX", 'B', 8},
         {"I2C1_SCL", 'B', 6}, {"I2C1_SDA", 'B', 7},
         {"I2C2_SCL", 'B', 10}, {"I2C2_SDA", 'B', 11},
@@ -1910,11 +2006,14 @@ int main(int argc, char **argv)
     RUN_CASE(test_unarmed_restrictions);
     RUN_CASE(test_arm_clamps_kinematics_and_suspension);
     RUN_CASE(test_contact_trip);
+    RUN_CASE(test_rev_g_height_interlock);
     RUN_CASE(test_estop_priority);
     RUN_CASE(test_link_timeout_and_rearm);
     RUN_CASE(test_environment_and_tilt_faults);
     RUN_CASE(test_watchdog_timeout_recovery);
     RUN_CASE(test_suspension_feedback_invalid);
+    RUN_CASE(test_suspension_fault_latch_gates_actuator);
+    RUN_CASE(test_clear_faults_validation_and_relatch);
     RUN_CASE(test_combined_allocation);
     RUN_CASE(test_attitude_loop_default_off);
     RUN_CASE(test_attitude_loop_mixing_limit_and_reset);

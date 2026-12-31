@@ -1,11 +1,3 @@
-"""PyQt5 monitoring dashboard for the PigBear robot (real widgets, QPainter views).
-
-Launch from the repository root::
-
-    python -m host.pigbear_host
-    # or:  set PYTHONPATH=host;protocol  &&  python -m pigbear_host
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -103,6 +95,7 @@ QPushButton:pressed { background: #161b20; }
 QPushButton:disabled { color: #68737d; background: #171c21; border-color: #252c33; }
 QPushButton#primaryButton { background: #1f5f70; border: 1px solid #318196; color: #eaf5f7; }
 QPushButton#primaryButton:hover { background: #266f83; }
+QPushButton#primaryButton:disabled { background: #171d22; border-color: #283139; color: #68737d; }
 QPushButton#armButton { background: #1b2f28; border: 1px solid #335c4d; color: #82c9a6; min-width: 88px; }
 QPushButton#armButton:hover { background: #213a31; }
 QPushButton#armButton[active="true"] { background: #2f7d5b; border: 1px solid #4aa67a; color: #f2f8f5; }
@@ -160,9 +153,9 @@ class MainWindow(QMainWindow):
         self.client = client
         if self.client.navigation is None:
             self.client.navigation = NavigationController(default_demo_map())
+        self._simulator = None
         self._syncing = False
         self._prev_status: Optional[str] = None
-        self._prev_estop_latched: bool = False
         self._last_slow_refresh = -1e9
         self._last_sig = None
         self._last_table_count = -1
@@ -177,9 +170,7 @@ class MainWindow(QMainWindow):
         self._timer.timeout.connect(self._on_timer)
         self._timer.start()
 
-    # ------------------------------------------------------------------ #
     # UI construction
-    # ------------------------------------------------------------------ #
     def _build_ui(self) -> None:
         root = QWidget()
         root.setObjectName("root")
@@ -188,7 +179,6 @@ class MainWindow(QMainWindow):
         outer.setContentsMargins(10, 8, 10, 5)
         outer.setSpacing(6)
 
-        # ---- header ----------------------------------------------------
         header = QFrame()
         header.setObjectName("headerBar")
         hl = QHBoxLayout(header)
@@ -222,7 +212,6 @@ class MainWindow(QMainWindow):
         hl.addLayout(info_box)
         outer.addWidget(header)
 
-        # ---- connection bar -------------------------------------------
         conn_card = QFrame()
         conn_card.setObjectName("card")
         cl = QHBoxLayout(conn_card)
@@ -244,9 +233,8 @@ class MainWindow(QMainWindow):
         self.btn_connect_tcp.setObjectName("primaryButton")
         self.btn_connect_tcp.setToolTip("连接 tcp://主机:端口（默认 tcp://127.0.0.1:8765）")
         self.btn_disconnect = QPushButton("断开")
-        self.btn_disconnect.setToolTip("断开链路；机器人由服务端断链保护与 500 ms 看门狗置为安全")
+        self.btn_disconnect.setToolTip("停止控制并关闭当前连接")
         cl.addWidget(self.btn_connect_tcp)
-        cl.addWidget(self.btn_disconnect)
 
         sep1 = QFrame()
         sep1.setFrameShape(QFrame.VLine)
@@ -267,6 +255,16 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.serial_edit)
         cl.addWidget(self.baud_edit)
         cl.addWidget(self.btn_connect_serial)
+        self.scenarios = QComboBox()
+        for label, key in (("常规巡检", "normal"), ("巡检演示", "demo"), ("气体超限", "gas"),
+                           ("温度过高", "overtemp"), ("坡道", "tilt"), ("电池欠压", "battery_low"),
+                           ("悬挂故障", "suspension_fault"), ("电机过流", "motor_overcurrent"), ("急停", "estop")):
+            self.scenarios.addItem(label, key)
+        self.btn_simulate = QPushButton("本机仿真")
+        cl.addSpacing(12)
+        cl.addWidget(self.scenarios)
+        cl.addWidget(self.btn_simulate)
+        cl.addWidget(self.btn_disconnect)
         cl.addStretch(1)
         self.btn_export_csv = QPushButton("导出 CSV")
         self.btn_export_csv.setObjectName("exportButton")
@@ -276,12 +274,10 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.btn_export_html)
         outer.addWidget(conn_card)
 
-        # ---- body: 3 columns ------------------------------------------
         body = QHBoxLayout()
         body.setSpacing(8)
         outer.addLayout(body, 1)
 
-        # ================= LEFT: map + history chart ====================
         left_col = QVBoxLayout()
         left_col.setSpacing(7)
         body.addLayout(left_col, 1)
@@ -296,7 +292,7 @@ class MainWindow(QMainWindow):
         mtitle = QLabel("路径规划")
         mtitle.setObjectName("sectionTitle")
         mh.addWidget(mtitle)
-        mhint = QLabel("左键设置 A* 目标 · 轮速 / 偏航角速度航位推算")
+        mhint = QLabel("点击地图选择目标")
         mhint.setObjectName("hint")
         mh.addWidget(mhint)
         mh.addStretch(1)
@@ -336,7 +332,6 @@ class MainWindow(QMainWindow):
         history_card.setMinimumHeight(205)
         left_col.addWidget(history_card, 3)
 
-        # ================= MIDDLE: controls + telemetry + attitude ======
         mid_wrap = QWidget()
         mid_wrap.setFixedWidth(430)
         mid_col = QVBoxLayout(mid_wrap)
@@ -344,7 +339,6 @@ class MainWindow(QMainWindow):
         mid_col.setSpacing(7)
         body.addWidget(mid_wrap, 0)
 
-        # -- control group --
         ctrl = QGroupBox("运动控制")
         cg = QVBoxLayout(ctrl)
         cg.setContentsMargins(9, 9, 9, 7)
@@ -382,7 +376,7 @@ class MainWindow(QMainWindow):
         row2.addWidget(self.btn_clear_estop)
         row2.addWidget(self.btn_clear_faults)
         row2.addStretch(1)
-        self.lbl_robot_state = QLabel("机器人: —")
+        self.lbl_robot_state = QLabel("—")
         self.lbl_robot_state.setObjectName("hint")
         row2.addWidget(self.lbl_robot_state)
         cg.addLayout(row2)
@@ -439,7 +433,7 @@ class MainWindow(QMainWindow):
         row4.addWidget(self.roll_spin, 1)
         cg.addLayout(row4)
 
-        susp_label = QLabel("悬挂目标高度 (mm) · 范围 20.0 – 120.0")
+        susp_label = QLabel("悬挂目标高度")
         susp_label.setObjectName("fieldLabel")
         cg.addWidget(susp_label)
         susp_grid = QGridLayout()
@@ -463,7 +457,6 @@ class MainWindow(QMainWindow):
         cg.addLayout(susp_grid)
         mid_col.addWidget(ctrl)
 
-        # -- telemetry tiles --
         tele = QGroupBox("实时数据")
         tg = QGridLayout(tele)
         tg.setContentsMargins(8, 9, 8, 7)
@@ -491,7 +484,6 @@ class MainWindow(QMainWindow):
             tg.setColumnStretch(c, 1)
         mid_col.addWidget(tele)
 
-        # -- attitude / suspension view --
         att = QGroupBox("车身姿态与主动悬挂")
         al = QVBoxLayout(att)
         al.setContentsMargins(7, 9, 7, 6)
@@ -500,7 +492,6 @@ class MainWindow(QMainWindow):
         mid_col.addWidget(att)
         mid_col.addStretch(1)
 
-        # ================= RIGHT: alarms + history table + info =========
         right_wrap = QWidget()
         right_wrap.setFixedWidth(350)
         right_col = QVBoxLayout(right_wrap)
@@ -517,7 +508,7 @@ class MainWindow(QMainWindow):
         ab.addWidget(self.alarm_list)
         right_col.addWidget(alarm_box, 1)
 
-        hist_box = QGroupBox("历史记录（最近 8 条）")
+        hist_box = QGroupBox("最近采样")
         hb = QVBoxLayout(hist_box)
         hb.setContentsMargins(7, 9, 7, 7)
         self.history_table = QTableWidget(0, 8)
@@ -553,11 +544,12 @@ class MainWindow(QMainWindow):
             il.addWidget(lbl)
         right_col.addWidget(info_card, 0)
 
-        self.statusBar().showMessage("就绪，等待连接")
+        self.statusBar().showMessage("等待连接")
 
     def _connect_signals(self) -> None:
         self.btn_connect_tcp.clicked.connect(self._connect_tcp)
         self.btn_connect_serial.clicked.connect(self._connect_serial)
+        self.btn_simulate.clicked.connect(self._simulate)
         self.btn_disconnect.clicked.connect(self._disconnect)
         self.btn_arm.clicked.connect(self._toggle_arm)
         self.btn_estop.clicked.connect(self._emergency_stop)
@@ -576,44 +568,49 @@ class MainWindow(QMainWindow):
         self.btn_export_csv.clicked.connect(self._export_csv)
         self.btn_export_html.clicked.connect(self._export_html)
 
-    # ------------------------------------------------------------------ #
     # Timer / refresh
-    # ------------------------------------------------------------------ #
     def _on_timer(self) -> None:
         try:
             if self.client.connected:
                 self.client.tick()
-        except Exception as exc:  # keep the GUI alive; surface the failure in the status bar
-            self.statusBar().showMessage(f"控制循环异常：{exc}")
+        except Exception as exc:
+            self.client.disconnect(f"控制循环异常  {exc}")
         self._refresh_ui()
 
     def _refresh_ui(self, force_slow: bool = False) -> None:
         client = self.client
         now = time.monotonic()
-        tel = client.last_telemetry
+        if not client.connected:
+            self._stop_simulator()
+        tel = client.last_telemetry if client.status == "connected" else None
+        for widget in (self.btn_simulate, self.btn_connect_tcp, self.btn_connect_serial,
+                       self.host_edit, self.port_edit, self.serial_edit, self.baud_edit, self.scenarios):
+            widget.setEnabled(not client.connected)
+        self.lbl_subtitle.setText("本机仿真   /   " + self.scenarios.currentText() if self._simulator else
+                                  client.transport_description if client.connected else "四轮差速   /   主动悬挂")
         nav = client.navigation
 
-        # ---- connection pill & link info ------------------------------
         if not client.connected:
             state, pill_text = "disconnected", "● 未连接"
         elif client.status == "link_stale":
-            state, pill_text = "stale", "● 链路超时"
+            state, pill_text = "stale", "● 遥测超时"
         else:
-            state, pill_text = "connected", "● 已连接"
-        if self.conn_pill.property("state") != state:
+            state, pill_text = "connected", "● 已连接" if tel is not None else "● 等待遥测"
+        if self.conn_pill.property("state") != state or self.conn_pill.text() != pill_text:
             self.conn_pill.setProperty("state", state)
             self.conn_pill.setText(pill_text)
             _repolish(self.conn_pill)
         self.btn_disconnect.setEnabled(client.connected)
+        if tel is None and client.connected:
+            self._sync_targets_to_ui()
 
         hello = client.hello
         if hello is not None:
             fw_text = f"v{hello.fw_major}.{hello.fw_minor}.{hello.fw_patch}"
         else:
             fw_text = "—"
-        self.lbl_link_info.setText(
-            f"固件 {fw_text} · RX {client.frames_rx} 帧 · 已发命令 {client.commands_sent} · 解析错误 {client.parser.stats.errors}"
-        )
+        age = f"{max(0, now - client.last_telemetry_time) * 1000:.0f} ms" if tel else "—"
+        self.lbl_link_info.setText(f"距上帧  {age}     接收  {client.frames_rx}     错帧  {client.parser.stats.errors}")
         self.lbl_fw.setText(f"固件：{fw_text} · 协议 v{hello.protocol_version if hello else '—'} · 链路 {client.transport_description}")
         self.lbl_caps.setText(f"能力：{describe_capabilities(hello.capabilities) if hello else '—'}")
         last_ack = client.last_ack
@@ -625,24 +622,23 @@ class MainWindow(QMainWindow):
             f"RX {client.frames_rx} · 命令 {client.commands_sent} · 最近 ACK {ack_txt} · 重同步/错误 {client.parser.stats.errors}"
         )
 
-        # ---- ARM button & robot state ---------------------------------
         active = bool(client.arm_requested or client.is_robot_armed)
-        arm_text = "已使能" if active else "ARM 使能"
+        self.btn_arm.setEnabled(active or not client.connected or (tel is not None and not tel.fault_flags and int(tel.mode) != 3))
+        arm_text = "已使能" if client.is_robot_armed else "请求中" if active else "ARM 使能"
         want_active = "true" if active else "false"
         if self.btn_arm.property("active") != want_active:
             self.btn_arm.setProperty("active", want_active)
             _repolish(self.btn_arm)
         if self.btn_arm.text() != arm_text:
             self.btn_arm.setText(arm_text)
-            self.btn_arm.setEnabled(True)
 
         if tel is None:
-            robot_text, robot_color = "机器人: —", "#7c8996"
+            robot_text, robot_color = "—", "#7c8996"
         else:
             mode = int(tel.mode)
             flags = int(tel.fault_flags)
             armed = mode in (1, 2)
-            robot_text = f"机器人: {mode_label(mode).split()[0]} · {'已使能' if armed else '未使能'} · 故障 0x{flags:02X}"
+            robot_text = f"{mode_label(mode).split()[0]} · {'已使能' if armed else '未使能'} · 故障 0x{flags:02X}"
             if mode == 3:
                 robot_color = "#d36a63"
             elif flags:
@@ -654,7 +650,6 @@ class MainWindow(QMainWindow):
         self.lbl_robot_state.setText(robot_text)
         self.lbl_robot_state.setStyleSheet(f"color: {robot_color}; font-size: 11px;")
 
-        # ---- telemetry tiles ------------------------------------------
         if tel is None:
             for tile in self.tiles.values():
                 tile.set_value("—", None)
@@ -687,11 +682,9 @@ class MainWindow(QMainWindow):
             # sync target spin boxes from client (source of truth for values set programmatically)
             self._sync_targets_to_ui()
 
-        # ---- suspension / attitude view --------------------------------
         estop_now = bool(client.estop_latched or (tel is not None and int(tel.mode) == 3))
         self.suspension_view.set_state(heights, client.suspension_targets_mm, pitch_val, roll_val, estop_now, tel is not None)
 
-        # ---- map view ---------------------------------------------------
         auto_cmd_active = bool(client.mode_target == 2 and client.arm_requested and not estop_now)
         path = list(nav.path) if (auto_cmd_active and nav is not None) else []
         trajectory = []
@@ -705,7 +698,7 @@ class MainWindow(QMainWindow):
             trajectory=trajectory,
             goal=nav.goal if nav is not None else None,
             trail=trail,
-            connected=client.connected,
+            connected=tel is not None,
             mode=int(tel.mode) if tel is not None else 0,
             nav_status=nav_status,
             v_est=client.estimated_speed,
@@ -715,7 +708,6 @@ class MainWindow(QMainWindow):
             has_telemetry=tel is not None,
         )
 
-        # ---- slow refresh: history chart, alarms, table ----------------
         if force_slow or now - self._last_slow_refresh >= 0.15:
             self._last_slow_refresh = now
             self.history_plot.set_records(client.records, limit=600)
@@ -724,14 +716,13 @@ class MainWindow(QMainWindow):
         elif len(client.records) != self._last_table_count:
             self._refresh_table()
 
-        # ---- status bar messages on state transitions ------------------
         if client.status != self._prev_status:
             if client.status == "disconnected":
-                self.statusBar().showMessage("已断开连接 — 上位机停止发送指令；机器人由服务端断链保护与 500 ms 看门狗保底停机")
+                self.statusBar().showMessage("已断开连接")
             elif client.status == "link_stale":
-                self.statusBar().showMessage("链路超时：超过 1.0 s 未收到机器人数据，已撤销使能请求，等待链路恢复")
+                self.statusBar().showMessage("遥测中断，已撤销使能")
             else:
-                self.statusBar().showMessage(f"已连接 {client.transport_description} — 周期发送 HEARTBEAT 5 Hz / COMMAND 10 Hz")
+                self.statusBar().showMessage(f"已连接 {client.transport_description}")
             self._prev_status = client.status
 
     def _sync_targets_to_ui(self) -> None:
@@ -804,9 +795,28 @@ class MainWindow(QMainWindow):
                 item.setTextAlignment(Qt.AlignVCenter | (Qt.AlignLeft if col in (0, 1) else Qt.AlignRight))
                 self.history_table.setItem(row, col, item)
 
-    # ------------------------------------------------------------------ #
     # Connection slots
-    # ------------------------------------------------------------------ #
+    def _simulate(self) -> None:
+        if self.client.connected:
+            return
+        from sim.server import RobotServer
+
+        self._stop_simulator()
+        try:
+            self._simulator = RobotServer(host="127.0.0.1", port=0, scenario=self.scenarios.currentData()).start()
+            if not self.client.connect_tcp("127.0.0.1", self._simulator.port):
+                self.statusBar().showMessage(self.client.last_error)
+            else:
+                self.client.source = f"本机仿真 / {self.scenarios.currentText()} / {self.client.transport_description}"
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.statusBar().showMessage(f"仿真启动失败  {exc}")
+        self._refresh_ui(force_slow=True)
+
+    def _stop_simulator(self) -> None:
+        if self._simulator is not None:
+            self._simulator.stop()
+            self._simulator = None
+
     def _connect_tcp(self) -> None:
         host = self.host_edit.text().strip() or "127.0.0.1"
         try:
@@ -820,7 +830,7 @@ class MainWindow(QMainWindow):
         QApplication.processEvents()
         ok = self.client.connect_tcp(host, port, timeout=1.5)
         if ok:
-            self.statusBar().showMessage(f"已连接 tcp://{host}:{port} — 周期发送 HEARTBEAT / COMMAND")
+            self.statusBar().showMessage(f"已连接 tcp://{host}:{port}")
         else:
             self.statusBar().showMessage(f"TCP 连接失败：{self.client.last_error or '未知错误'}")
         self._refresh_ui(force_slow=True)
@@ -841,7 +851,7 @@ class MainWindow(QMainWindow):
         QApplication.processEvents()
         ok = self.client.connect_serial(port, baud)
         if ok:
-            self.statusBar().showMessage(f"已连接串口 {port} @ {baud} — 与 TCP 共用同一帧编解码")
+            self.statusBar().showMessage(f"已连接串口 {port} @ {baud}")
         else:
             self.statusBar().showMessage(f"串口连接失败：{self.client.last_error or '未知错误'}")
         self._refresh_ui(force_slow=True)
@@ -850,9 +860,7 @@ class MainWindow(QMainWindow):
         self.client.disconnect("用户断开")
         self._refresh_ui(force_slow=True)
 
-    # ------------------------------------------------------------------ #
     # Control slots
-    # ------------------------------------------------------------------ #
     def _mode_changed(self, index: int) -> None:
         if self._syncing:
             return
@@ -890,7 +898,7 @@ class MainWindow(QMainWindow):
         client = self.client
         if client.arm_requested or client.is_robot_armed:
             client.disarm()
-            self.statusBar().showMessage("已撤销使能（ARM 位清除），机器人回到 IDLE")
+            self.statusBar().showMessage("已撤销使能请求")
         else:
             if not client.connected:
                 self.statusBar().showMessage("未连接：无法 ARM 使能")
@@ -899,23 +907,23 @@ class MainWindow(QMainWindow):
             elif client.estop_latched:
                 self.statusBar().showMessage("急停锁存中：请先点击“解除急停”，再重新 ARM")
             else:
-                client.request_arm()
-                self.statusBar().showMessage("已发送带 ARM 位的 COMMAND，等待机器人 ACK 与遥测确认")
+                sent = client.request_arm()
+                self.statusBar().showMessage("等待使能确认" if sent else "无法使能，请检查遥测和报警")
         self._refresh_ui(force_slow=True)
 
     def _emergency_stop(self) -> None:
-        self.client.emergency_stop()
-        self.statusBar().showMessage("已发送急停 ESTOP：机器人锁存急停并立即停止，需“解除急停”后重新 ARM")
+        sent = self.client.emergency_stop()
+        self.statusBar().showMessage("已请求急停" if sent else "急停指令未送达")
         self._refresh_ui(force_slow=True)
 
     def _clear_estop(self) -> None:
-        self.client.clear_estop()
-        self.statusBar().showMessage("已发送解除急停 clear_estop：机器人回到 IDLE 且未使能，需重新 ARM")
+        sent = self.client.clear_estop()
+        self.statusBar().showMessage("已请求解除急停" if sent else "解除急停指令未送达")
         self._refresh_ui(force_slow=True)
 
     def _clear_faults(self) -> None:
-        self.client.request_clear_faults()
-        self.statusBar().showMessage("已发送 clear_faults：锁存故障被清除（持续中的超限条件会立即重新锁存）")
+        sent = self.client.request_clear_faults()
+        self.statusBar().showMessage("已请求清除故障" if sent else "清除故障指令未送达")
         self._refresh_ui(force_slow=True)
 
     def _on_map_goal_clicked(self, x: float, y: float) -> None:
@@ -924,10 +932,8 @@ class MainWindow(QMainWindow):
             return
         ok = self.client.set_goal(x, y)
         if ok and nav.goal is not None:
-            self.statusBar().showMessage(
-                f"导航目标 ({x:.2f}, {y:.2f}) m → 栅格中心 ({nav.goal[0]:.2f}, {nav.goal[1]:.2f}) m；"
-                "切换 AUTO 模式并 ARM 后由 A* + DWA 闭环控制"
-            )
+            label = "导航目标" if nav.goal == (x, y) else "导航目标调整至可通行栅格中心"
+            self.statusBar().showMessage(f"{label}  ({nav.goal[0]:.2f}, {nav.goal[1]:.2f}) m")
         else:
             self.statusBar().showMessage(f"目标 ({x:.2f}, {y:.2f}) m 不可用：附近没有具备安全余量的可通行栅格")
         self._refresh_ui(force_slow=True)
@@ -943,9 +949,7 @@ class MainWindow(QMainWindow):
             self.history_plot.set_metric(str(key))
         self._refresh_ui(force_slow=True)
 
-    # ------------------------------------------------------------------ #
     # Export slots
-    # ------------------------------------------------------------------ #
     def _default_export_path(self, suffix: str) -> str:
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         return str(Path.cwd() / f"pigbear_{'report' if suffix == '.html' else 'history'}_{stamp}{suffix}")
@@ -976,9 +980,7 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self.statusBar().showMessage(f"导出 HTML 报告失败：{exc}")
 
-    # ------------------------------------------------------------------ #
     # Window lifecycle
-    # ------------------------------------------------------------------ #
     def closeEvent(self, event) -> None:  # noqa: N802
         try:
             self._timer.stop()
@@ -988,12 +990,11 @@ class MainWindow(QMainWindow):
             self.client.disconnect("上位机关闭")
         except Exception:
             pass
+        self._stop_simulator()
         super().closeEvent(event)
 
 
-# --------------------------------------------------------------------------- #
 # Entry point
-# --------------------------------------------------------------------------- #
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pigbear_host", description="PigBear PyQt5 monitoring host")
@@ -1001,8 +1002,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=proto.DEFAULT_TCP_PORT, help="TCP port (default 8765)")
     parser.add_argument("--serial", default=None, help="serial port to prefill, e.g. COM3")
     parser.add_argument("--baud", type=int, default=115200, help="serial baudrate (default 115200)")
-    parser.add_argument("--connect", action="store_true", help="automatically connect TCP on startup")
-    parser.add_argument("--connect-serial", action="store_true", help="automatically connect serial on startup")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--simulate", action="store_true", help="start local simulation")
+    source.add_argument("--connect", action="store_true", help="automatically connect TCP on startup")
+    source.add_argument("--connect-serial", action="store_true", help="automatically connect serial on startup")
     args, qt_args = parser.parse_known_args(argv)
 
     app = QApplication(sys.argv[:1] + qt_args)
@@ -1015,6 +1018,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         window.serial_edit.setText(args.serial)
     window.baud_edit.setText(str(args.baud))
     window.show()
+    if args.simulate:
+        QTimer.singleShot(120, window._simulate)
     if args.connect:
         QTimer.singleShot(120, window._connect_tcp)
     if args.connect_serial:

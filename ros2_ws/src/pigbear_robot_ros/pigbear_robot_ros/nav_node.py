@@ -48,7 +48,7 @@ class PigBearNavNode(Node):
     def __init__(self) -> None:
         super().__init__("pigbear_nav")
         self.declare_parameter("use_demo_map", True)
-        self.declare_parameter("robot_radius_m", 0.20)
+        self.declare_parameter("robot_radius_m", DWAConfig().robot_radius_m)
         self.declare_parameter("max_speed_mps", 0.70)
         self.declare_parameter("max_angular_rps", 1.20)
         self.declare_parameter("replan_interval_s", 0.8)

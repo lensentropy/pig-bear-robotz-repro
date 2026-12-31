@@ -166,7 +166,7 @@ def test_e2e_subprocess_host_backend_manual_auto_exports_and_disconnect(tmp_path
             assert client.navigation.status in ("track", "reached")
             assert len(client.navigation.path) >= 2
             assert client.nav_command is not None and client.nav_command.safe
-            assert trajectory_is_safe(default_demo_map(), client.nav_command.trajectory, 0.2)
+            assert trajectory_is_safe(default_demo_map(), client.nav_command.trajectory, client.navigation.config.robot_radius_m)
             assert abs(client.nav_command.linear_mps) <= 0.7 + 1e-9
             assert client.pose[0] > 0.6, f"robot did not move under AUTO navigation: {client.pose}"
             assert client.commanded[0] == pytest.approx(client.nav_command.linear_mps, abs=1e-3)
@@ -197,7 +197,8 @@ def test_e2e_subprocess_host_backend_manual_auto_exports_and_disconnect(tmp_path
 
             # ---- disconnect while armed: server-side fallback makes robot safe
             assert client.is_robot_armed is True
-            client.disconnect("测试断开")
+            client.transport.close()
+            client.tick()
             assert client.connected is False and client.status == "disconnected"
             assert client.arm_requested is False and client.commanded == (0.0, 0.0)
             assert any(e.label == "连接已断开" for e in client.events)
@@ -401,8 +402,14 @@ def test_e2e_scenario_overtemp_event_fault_and_relatch():
         assert tel.temperature_c > 70.0
         assert tel.mode == int(proto.Mode.IDLE) and tel.wheel_rpm == [0, 0, 0, 0]
         assert tel.fault_flags & int(proto.FaultFlag.OVERTEMP)
-        assert client.arm_requested is False  # the FAULT ACK cancelled the host's arm request
-        assert any(a.status == int(proto.AckStatus.FAULT) for a in client.acks)
+        assert not client.arm_requested and not client.request_arm()
+        raw = RawRobotLink("127.0.0.1", server.port)
+        try:
+            seq = raw.send_command(1, ARM, 0.4)
+            ack = raw.wait_for(lambda f: f.msg_type == int(proto.MsgType.ACK) and f.decode().acked_seq == seq)
+            assert ack.decode().status == int(proto.AckStatus.FAULT)
+        finally:
+            raw.close()
         pose_frozen = list(client.pose)
         drive_client(client, 0.3)
         assert client.pose == pytest.approx(pose_frozen, abs=1e-9)

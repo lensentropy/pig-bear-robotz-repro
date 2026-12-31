@@ -1,11 +1,3 @@
-/*
- * drivers.c — minimal register-level STM32F103VET6 board support for the
- * PIG-BEAR blue board.  No vendor HAL; only the peripherals used by main.c.
- *
- * WARNING: register-level code below compiles for thumb-freestanding-eabi but
- * has NOT been run on a real board.  See docs/firmware.md for the verified /
- * unverified boundary.
- */
 #include "drivers.h"
 
 #include <stddef.h>

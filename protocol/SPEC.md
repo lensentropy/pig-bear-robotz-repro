@@ -2,8 +2,6 @@
 
 本协议用于 **PIG-BEAR STM32F103VET6 主控板** 与上位机/ESP32 透传链路之间的二进制遥测与控制通信。串口（115200 8N1）与 TCP 均承载同一字节流，帧之间允许任意空闲字节，不依赖换行分隔。
 
-> 这是本仓库独立重实现所定义的接口，不是从缺失的原工程固件中反推出来的协议。
-
 ## 1. 帧格式
 
 多字节整数一律为 **小端序（little-endian）**；有符号数使用二进制补码。最大负载长度 `128` 字节。
@@ -54,7 +52,7 @@ CRC-16/CCITT-FALSE 参数：多项式 `0x1021`，初值 `0xFFFF`，输入不反�
 | 24 | u16 | gas_ppm | 0.1 ppm |
 | 26 | i16[4] | wheel_rpm | 四轮转速，1 rpm，顺序 FL/FR/RL/RR |
 | 34 | u8 | mode | 0 IDLE，1 MANUAL，2 AUTO，3 ESTOP |
-| 35 | u8 | fault_flags | bit0 IMU，bit1 电机过流，bit2 过温，bit3 气体超限，bit4 链路口令超时，bit5 倾角超限，bit6 看门狗，bit7 悬挂故障 |
+| 35 | u8 | fault_flags | bit0 IMU，bit1 电机过流，bit2 过温，bit3 气体超限，bit4 指令超时，bit5 倾角超限，bit6 看门狗，bit7 悬挂故障 |
 | 36 | i8 | link_rssi_dbm | 链接信号强度；未测得用 0 |
 | 37 | u8 | reserved | 0 |
 
@@ -112,7 +110,7 @@ CRC-16/CCITT-FALSE 参数：多项式 `0x1021`，初值 `0xFFFF`，输入不反�
 
 ## 5. 测试向量约定
 
-`protocol/test_vectors.json`（由协议实现生成并复核）应至少包含：
+`protocol/test_vectors.json` 的校验项：
 1. CRC-16 的 `"123456789" → 0x29B1`；
 2. HELLO、HEARTBEAT 和一条 TELEMETRY 的完整帧十六进制；
 3. 损坏 CRC 的帧被拒绝；

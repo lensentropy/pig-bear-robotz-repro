@@ -284,7 +284,7 @@ class MapView(QWidget):
             "idle": "无导航目标",
             "invalid_goal": "目标无效",
         }.get(self.nav_status, self.nav_status)
-        cx += self._chip(painter, cx, 8.0, f"A* + DWA · {nav_text}", QColor("#d4a24a")) + 6.0
+        cx += self._chip(painter, cx, 8.0, nav_text, QColor("#d4a24a")) + 6.0
         if self.connected:
             speed_text = f"里程计 v={self.v_est:+.2f} m/s  ω={self.w_est:+.2f} rad/s  |  指令 {self.commanded[0]:+.2f} m/s"
             chip_font = QFont("Microsoft YaHei UI")

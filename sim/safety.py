@@ -213,7 +213,6 @@ class SafetySupervisor:
         """Process one CRC-valid COMMAND frame; returns (ACK status, ACK detail)."""
         cfg = self.config
         self.counters["commands"] += 1
-        self.last_cmd_time = max(self.last_cmd_time, float(now))
         active_faults = dict(active_faults or {})
         if active_faults or battery_critical:
             self.update_conditions(active_faults, now, battery_critical, battery_mv)
@@ -225,6 +224,7 @@ class SafetySupervisor:
             self.counters["rejected"] += 1
             return int(AckStatus.INVALID), int(proto.ACK_DETAIL_INVALID_MODE)
 
+        self.last_cmd_time = max(self.last_cmd_time, float(now))
         # ESTOP target has highest priority (also while already in ESTOP).
         if mode_target == 3:
             self.trigger_estop(now)

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIG-BEAR · 工程图册</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f3;color:#1d282c;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1520px;padding:0 4vw 30px;margin:auto}
+header,nav,footer,.bar{display:flex;align-items:center}
+header{height:84px;gap:24px;border-bottom:2px solid}
+strong{font:750 23px/1 Arial;letter-spacing:-.6px}
+header span{font-weight:600}
+small,footer,b{font:13px/1.4 Consolas,monospace;color:#5e6a70;letter-spacing:.3px}
+small{margin-left:auto}
+nav{gap:32px;overflow:auto;white-space:nowrap}
+button{appearance:none;background:none;border:0;cursor:pointer;padding:19px 0 15px;color:#546064;font:inherit;border-bottom:3px solid transparent}
+button:hover,a:hover{color:#a0450e}
+button[aria-current=true]{border-color:#d5691b;color:#12191d;font-weight:650}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,24%);background:white;border:1px solid #d5d9d6}
+figure{margin:0;display:grid;align-content:center;height:clamp(450px,69vh,860px);background:#e0e1e0;overflow:hidden}
+#image,img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+figure:has(#image){grid-template-rows:100%}
+figure.pcb{grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:26px;padding:32px;background:#eeefec}
+figure.pcb a{min-height:0}
+figure.pcb img{transition:transform .2s}
+figure.pcb img:hover{transform:scale(1.045)}
+aside{padding:28px 24px;display:flex;flex-direction:column}
+h1{font-size:23px;line-height:1.3;margin:8px 0 23px;font-weight:650}
+a{color:inherit;text-decoration:none}
+#list a{padding:13px 0;border-top:1px solid #dee2de;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#list b{font-size:12px}
+.bar{margin-top:auto;padding-top:18px;gap:22px}
+.bar button{padding:6px;font-size:19px;line-height:1.1}
+.bar small{margin-left:0;margin-right:auto}
+footer{padding:13px 0;gap:26px;flex-wrap:wrap}
+footer a:first-child{color:#9c4511}
+@media(max-width:900px){
+main{padding:0 16px}header{gap:12px;height:60px}strong{font-size:19px}header span{font-size:12px}
+nav{gap:20px}button{padding:12px 0}section{grid-template-columns:1fr}
+figure{height:clamp(250px,68vw,600px)}figure.pcb{gap:10px;padding:15px}
+aside{padding:16px}h1{font-size:20px;margin:4px 0 12px}footer{gap:14px}.bar{padding-top:6px}}
+@media(max-width:460px){nav{display:grid;grid-template-columns:repeat(4,1fr);gap:0}button{padding:8px 0}}
+</style>
+<main>
+<header><strong>PIG-BEAR</strong><span>空地协同巡检机器人</span><small>REV G</small></header>
+<nav aria-label="分图"></nav>
+<section>
+<figure></figure>
+<aside><b id="code"></b><h1 aria-live="polite"></h1><div id="list"></div>
+<div class="bar"><small></small><button aria-label="上一张">←</button><button aria-label="下一张">→</button></div></aside>
+</section>
+<footer><a href="boards/rev-g/Review.html">PCB 图册 ↗</a><a href="boards/rev-g/BOM.csv">BOM</a><a href="boards/rev-g/wiring.csv">线束表</a><a href="mechanical/export/pigbear.step">STEP</a><a href="protocol/SPEC.md">通信协议</a></footer>
+</main>
+<script>
+const cad="mechanical/export/", pcb="boards/rev-g/";
+const pages=[
+ ["总装","GA","整车装配",cad+"assembly.png",[
+  ["总装模型",cad+"pigbear.step"],["零件明细",cad+"parts.csv"],["配合尺寸",cad+"fit_schedule.csv"],["安装接口",cad+"interfaces.dxf"],["装配分解图",cad+"exploded.png"]]],
+ ["电路板","PCB","控制与采集",null,[
+  ["六板图册",pcb+"Review.html"],["整机物料表",pcb+"BOM.csv"],["线束连接",pcb+"wiring.csv"],["端子明细","electrical/harness.csv"],["供电与选型","electrical/results.csv"],["固件接口","docs/firmware.md"]]],
+ ["机壳","ME","机壳与板卡安装",cad+"enclosure.png",[
+  ["底板",cad+"base.dxf"],["底板孔位",cad+"drill.csv"],["顶盖",cad+"roof.step"],["顶盖孔位",cad+"roof_drill.csv"],["端盖",cad+"end_cover.step"]]],
+ ["悬挂","ME","单轮悬挂",cad+"suspension.png",[
+  ["悬挂总成",cad+"corner.step"],["导向轴",cad+"guide.step"],["滑座",cad+"carriage.step"],["杆端连接",cad+"rod_eye.step"],["轮辋",cad+"rim.step"]]],
+ ["停靠","UAV","无人机停靠机构",cad+"docking_detail.png",[
+  ["停靠总成",cad+"dock.step"],["停靠平台",cad+"landing_pad.dxf"],["夹臂",cad+"arm.step"],["定位标记",cad+"tag36h11_0.png"],["融合轨迹","docking/results/trajectory.csv"],["回放误差","docking/results/error_stats.csv"]]],
+ ["调平","CTRL","悬挂响应", "controls/response.png",[
+  ["Simulink 模型","controls/PB_Suspension.slx"],["工况脚本","controls/run_study.m"],["工况指标","controls/metrics.csv"],["轮心轨迹","controls/wheel_centres_m.csv"],["行程余量","controls/python_results/limits.csv"]]],
+ ["巡检","NAV","六站巡检","sim/inspection/route.png",[
+  ["巡检轨迹","sim/inspection/route.csv"],["场景模型","ros2_ws/src/pigbear_lab/worlds/pigbear_inspection.sdf"],["机器人模型","ros2_ws/src/pigbear_lab/urdf/pigbear_lab.urdf"],["仿真参数","docs/simulation.md"]]],
+ ["上位机","HMI","巡检控制台","docs/screenshots/host_dashboard.png",[
+  ["启动与连接","docs/host.md"],["上位机入口","host/run_host.py"],["串口与网络协议","protocol/SPEC.md"],["协议向量","protocol/test_vectors.json"]]]
+];
+const boards=["blue-main","green-ctrl","purple-bear-pi","amber-height","motion-interface","wine-bus"];
+const el=s=>document.querySelector(s), nav=el("nav"),figure=el("figure");
+let selected=0;
+function show(index){
+ selected=(index+pages.length)%pages.length;
+ const [tab,code,title,image,links]=pages[selected];
+ const num=String(selected+1).padStart(2,"0");
+ el("#code").textContent=code+"  /  "+num;
+ el("h1").textContent=title;
+ el(".bar small").textContent=num+"  /  "+String(pages.length).padStart(2,"0");
+ [...nav.children].forEach((button,i)=>button.setAttribute("aria-current",i===selected));
+ nav.children[selected].scrollIntoView({block:"nearest",inline:"nearest"});
+ figure.className=image?"":"pcb";
+ figure.innerHTML=image?'<a id="image" href="'+image+'"><img alt="'+title+'" src="'+image+'"></a>':boards.map(name=>{
+ const src=pcb+"hardware/"+name+"/review/top.png";
+ return '<a href="'+src+'"><img alt="'+name+'" src="'+src+'"></a>';
+ }).join("");
+ el("#list").innerHTML=links.map(([label,path])=>'<a href="'+path+'">'+label+'<b>'+path.split(".").pop().toUpperCase()+' ↗</b></a>').join("");
+}
+pages.forEach(([title],i)=>{const b=document.createElement("button");b.textContent=title;b.onclick=()=>show(i);nav.append(b)});
+document.querySelectorAll(".bar button").forEach((b,i)=>b.onclick=()=>show(selected+(i?1:-1)));
+document.onkeydown=e=>{if(e.key==="ArrowLeft")show(selected-1);if(e.key==="ArrowRight")show(selected+1)};
+show(0);
+</script>
+</html>

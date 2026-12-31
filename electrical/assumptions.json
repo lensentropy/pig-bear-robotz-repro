@@ -63,11 +63,17 @@
     "candidate_rated_speed_m_s": 0.08,
     "holding_uses_brake": true
   },
+  "main_board": {
+    "supply": "P1",
+    "load_5v_a": 0.45,
+    "converter_efficiency": 0.85
+  },
   "power_5v": {
+    "supply": "P2",
     "voltage_v": 5.0,
     "converter_efficiency": 0.85,
     "converter_min_input_v": 7.5,
-    "shared_input_limit_a": 1.8,
+    "combined_output_limit_a": 1.8,
     "forbidden_load_classes": [
       "traction",
       "actuator",
@@ -80,8 +86,7 @@
         "max_current_a": 1.5,
         "allowed_load_class": "low_voltage",
         "loads": [
-          {"name": "主控与通信", "current_a": 0.45, "class": "low_voltage"},
-          {"name": "状态显示", "current_a": 0.25, "class": "low_voltage"}
+          {"name": "绿板逻辑与指示", "current_a": 0.25, "class": "low_voltage"}
         ]
       },
       {
@@ -135,8 +140,17 @@
         "max_drop_percent": 3.0,
         "min_load_voltage_v": 9.0
       },
+      "logic_main": {
+        "label": "P1 主控板输入支路",
+        "cable_length_m": 0.60,
+        "cross_section_mm2": 0.75,
+        "ampacity_a": 6.0,
+        "fuse_a": 2.0,
+        "max_drop_percent": 3.0,
+        "min_load_voltage_v": 7.5
+      },
       "logic_5v": {
-        "label": "5V电源板输入支路",
+        "label": "P2 双路电源板输入支路",
         "cable_length_m": 0.60,
         "cross_section_mm2": 0.75,
         "ampacity_a": 6.0,

@@ -7,8 +7,6 @@
  *   5 Hz   : HEARTBEAT frame on USART1
  *   RX     : byte-stream parser on USART1; COMMAND -> control_apply_command ->
  *            ACK; control events -> EVENT frames
- *
- * Host tests do not compile main.c; all safety logic lives in control.c.
  */
 #include <stdbool.h>
 #include <stddef.h>
@@ -105,6 +103,12 @@ int main(void)
 
     uint32_t now = hw_millis();
     control_init(&g_ctrl, now);
+#if PIGBEAR_ADS1015_ENABLE
+    g_ctrl.height_required = true;
+#if PIGBEAR_LEVELING
+    control_attitude_loop_set_enabled(&g_ctrl, true);
+#endif
+#endif
     control_contacts(&g_ctrl, hw_contacts_closed());
     pb_parser_init(&g_parser);
     send_hello();

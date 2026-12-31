@@ -73,7 +73,7 @@ def drive(seed=42):
     rng=np.random.default_rng(seed)
     dt=.2
     grid=raster()
-    cfg=DWAConfig(robot_radius_m=ROBOT_RADIUS_M,goal_tolerance_m=.13,max_speed_mps=.55,
+    cfg=DWAConfig(robot_radius_m=ROBOT_RADIUS_M,goal_tolerance_m=.08,max_speed_mps=.55,
                   linear_speed_samples=6,angular_samples=13,sim_dt_s=.1,heading_lookahead_m=.42,predict_time_s=.8)
     nav=NavigationController(grid,cfg)
     truth=np.array([-3.2,0.,0.])

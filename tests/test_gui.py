@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import time
-from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -24,10 +23,6 @@ from pigbear_host.navigation import DEFAULT_GOAL, default_demo_map, trajectory_i
 from pigbear_host.report import CSV_COLUMNS  # noqa: E402
 from pigbear_host.widgets import HistoryPlot, MapView, MetricTile, SuspensionView  # noqa: E402
 from sim.server import RobotServer  # noqa: E402
-
-REPO = Path(__file__).resolve().parents[1]
-SCREENSHOT = REPO / "docs" / "screenshots" / "host_dashboard.png"
-
 
 @pytest.fixture(scope="session")
 def qapp():
@@ -174,7 +169,7 @@ def test_dashboard_live_sim_controls_export_and_screenshot(qapp, tmp_path, monke
         assert nav is not None and nav.goal is not None
         assert abs(nav.goal[0] - DEFAULT_GOAL[0]) <= 0.35 and abs(nav.goal[1] - DEFAULT_GOAL[1]) <= 0.35
         assert "导航目标" in window.statusBar().currentMessage()
-        assert "栅格中心" in window.statusBar().currentMessage()
+        assert abs(nav.goal[0] - DEFAULT_GOAL[0]) < .04 and abs(nav.goal[1] - DEFAULT_GOAL[1]) < .04
 
         def live_ready():
             QApplication.processEvents()
@@ -206,7 +201,7 @@ def test_dashboard_live_sim_controls_export_and_screenshot(qapp, tmp_path, monke
         tel = window.client.last_telemetry
         assert 300.0 <= tel.gas_ppm < 600.0 and tel.fault_flags == 0
         assert window.client.nav_command is not None
-        assert trajectory_is_safe(default_demo_map(), window.client.nav_command.trajectory, 0.2)
+        assert trajectory_is_safe(default_demo_map(), window.client.nav_command.trajectory, nav.config.robot_radius_m)
         assert window.client.pose[0] > x_after_manual + 0.15
         assert window.tiles["gas"].property("alert") == "warning"
         assert "°" in window.tiles["pitch"].value_label.text()
@@ -262,14 +257,14 @@ def test_dashboard_live_sim_controls_export_and_screenshot(qapp, tmp_path, monke
         # ---- real screenshot of the live window (QWidget.grab) ---------
         pump(180)
         QApplication.processEvents()
-        SCREENSHOT.parent.mkdir(parents=True, exist_ok=True)
+        screenshot = tmp_path / "host_dashboard.png"
         pixmap = window.grab()
         assert not pixmap.isNull()
         assert pixmap.width() == window.width() >= 1400
         assert pixmap.height() >= 850
-        assert pixmap.save(str(SCREENSHOT), "PNG") is True
-        assert SCREENSHOT.exists() and SCREENSHOT.stat().st_size > 50000
-        image = QImage(str(SCREENSHOT))
+        assert pixmap.save(str(screenshot), "PNG") is True
+        assert screenshot.exists() and screenshot.stat().st_size > 50000
+        image = QImage(str(screenshot))
         assert not image.isNull() and image.width() == pixmap.width() and image.height() == pixmap.height()
         sampled_colors = {
             image.pixel(x, y)
@@ -319,3 +314,25 @@ def test_dashboard_live_sim_controls_export_and_screenshot(qapp, tmp_path, monke
         window.close()
         pump(60)
         server.stop()
+
+
+def test_local_simulation_session(qapp, tmp_path):
+    window = MainWindow()
+    window.show()
+    try:
+        window.btn_simulate.click()
+        assert wait_gui(lambda: window.client.telemetry is not None)
+        sim = window._simulator
+        assert sim.is_running and sim.host == "127.0.0.1"
+        assert not window.btn_connect_serial.isEnabled() and not window.btn_simulate.isEnabled()
+        window.btn_disconnect.click()
+        assert not sim.is_running and window._simulator is None
+        assert window.tiles["temp"].value_label.text() == "—"
+        report = window.client.export_html_report(tmp_path / "session.html")
+        assert "本机仿真" in report.read_text(encoding="utf8")
+        window.btn_simulate.click()
+        assert wait_gui(lambda: window.client.telemetry is not None)
+        sim = window._simulator
+    finally:
+        window.close()
+    assert not sim.is_running

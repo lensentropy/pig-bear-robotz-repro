@@ -1,11 +1,3 @@
-/*
- * sensors.h — MPU6050 (I2C1), SHT30 (I2C2), MQ-2 (ADC1_IN0), battery divider
- *             (ADC1_IN1): sampling interface plus pure conversion helpers.
- *
- * Pure conversion functions are host-testable. The hardware read functions
- * are register-level implementations that have NOT been exercised on a real
- * board (see docs/firmware.md).
- */
 #ifndef PIGBEAR_SENSORS_H
 #define PIGBEAR_SENSORS_H
 

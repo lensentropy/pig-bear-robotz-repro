@@ -160,6 +160,7 @@ typedef struct {
     ctrl_attitude_t att;
 
     bool temp_valid, gas_valid, battery_valid, susp_fb_valid;
+    bool height_required;
     float temperature_c;
     float humidity_pct;
     float gas_ppm;

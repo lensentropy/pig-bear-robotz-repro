@@ -287,6 +287,15 @@ static void enter_safe_stop(ctrl_state_t *c, ctrl_mode_t mode)
 
 /* Latch fault bits from the current sensor snapshot; emit EVENT on first
  * occurrence; trip a safe stop if a blocking fault appears while not IDLE. */
+static uint8_t blocking_faults(const ctrl_state_t *c)
+{
+    uint8_t mask = CTRL_FAULT_BLOCKING_MASK;
+    if (c->height_required) {
+        mask |= CTRL_FAULT_SUSPENSION;
+    }
+    return c->fault_flags & mask;
+}
+
 static void safety_evaluate(ctrl_state_t *c)
 {
     if (!c->imu_valid) {
@@ -335,7 +344,7 @@ static void safety_evaluate(ctrl_state_t *c)
             c->fault_flags |= CTRL_FAULT_SUSPENSION;
         }
     }
-    if ((c->fault_flags & CTRL_FAULT_BLOCKING_MASK) != 0u &&
+    if (blocking_faults(c) != 0u &&
         c->mode != CTRL_MODE_ESTOP &&
         (c->mode == CTRL_MODE_MANUAL || c->mode == CTRL_MODE_AUTO)) {
         enter_safe_stop(c, CTRL_MODE_IDLE);
@@ -363,6 +372,7 @@ void control_init(ctrl_state_t *c, uint32_t now_ms)
     c->gas_valid = false;
     c->battery_valid = false;
     c->susp_fb_valid = false;
+    c->height_required = false;
     control_attitude_init(&c->att);
     for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
         c->susp_height_mm[i] = 0.0f;
@@ -463,28 +473,16 @@ pb_ack_status_t control_apply_command(ctrl_state_t *c, const pb_command_t *cmd,
         return PB_ACK_INVALID;
     }
 
-    /* Any syntactically valid COMMAND refreshes the command link watchdog.
-     * The timeout state ends, but the latched LINK_TIMEOUT fault bit stays
-     * until clear_faults (recovery = clear_faults + arm, same as host/sim). */
-    c->last_cmd_ms = now_ms;
-    c->has_command = true;
-    c->link_timed_out = false;
-
-    /* clear_faults: recoverable latched faults are cleared here; live sensor
-     * conditions are immediately re-evaluated below and re-latch if present. */
-    if (cmd->command_flags & PB_CMD_FLAG_CLEAR_FAULTS) {
-        c->fault_flags &= (uint8_t)~(CTRL_FAULT_LINK_TIMEOUT | CTRL_FAULT_TILT |
-                                     CTRL_FAULT_WATCHDOG | CTRL_FAULT_MOTOR_OC |
-                                     CTRL_FAULT_SUSPENSION | CTRL_FAULT_OVER_TEMP |
-                                     CTRL_FAULT_GAS | CTRL_FAULT_IMU);
-    }
-
     if (cmd->mode_target > (uint8_t)PB_MODE_ESTOP) {
         if (detail != NULL) {
             *detail = PB_ACK_DETAIL_BAD_MODE;
         }
         return PB_ACK_INVALID;
     }
+
+    c->last_cmd_ms = now_ms;
+    c->has_command = true;
+    c->link_timed_out = false;
 
     /* ESTOP has the highest priority: always latch, disarm and stop. */
     if (cmd->mode_target == (uint8_t)PB_MODE_ESTOP) {
@@ -495,6 +493,16 @@ pb_ack_status_t control_apply_command(ctrl_state_t *c, const pb_command_t *cmd,
             push_event(c, PB_EVT_LEVEL_ERROR, PB_EVT_ESTOP, 0);
         }
         return PB_ACK_OK;
+    }
+
+    /* clear_faults: recoverable latched faults are cleared here; live sensor
+     * conditions are immediately re-evaluated below and re-latch if present. */
+    if (cmd->command_flags & PB_CMD_FLAG_CLEAR_FAULTS) {
+        c->fault_flags &= (uint8_t)~(CTRL_FAULT_LINK_TIMEOUT | CTRL_FAULT_TILT |
+                                     CTRL_FAULT_WATCHDOG | CTRL_FAULT_MOTOR_OC |
+                                     CTRL_FAULT_SUSPENSION | CTRL_FAULT_OVER_TEMP |
+                                     CTRL_FAULT_GAS | CTRL_FAULT_IMU);
+        safety_evaluate(c);
     }
 
     /* Leaving ESTOP requires an explicit clear_estop flag on a non-ESTOP command. */
@@ -536,7 +544,7 @@ pb_ack_status_t control_apply_command(ctrl_state_t *c, const pb_command_t *cmd,
 
     /* Arm requested: re-check live sensor conditions and latched faults. */
     safety_evaluate(c);
-    const uint8_t blocking = (uint8_t)(c->fault_flags & CTRL_FAULT_BLOCKING_MASK);
+    const uint8_t blocking = (uint8_t)blocking_faults(c);
     if (blocking != 0u) {
         enter_safe_stop(c, CTRL_MODE_IDLE);
         if (detail != NULL) {
@@ -637,7 +645,7 @@ void control_tick(ctrl_state_t *c, uint32_t now_ms)
 
     /* ---- output stage ---- */
     if (c->armed && (c->mode == CTRL_MODE_MANUAL || c->mode == CTRL_MODE_AUTO) &&
-        (c->fault_flags & CTRL_FAULT_BLOCKING_MASK) == 0u) {
+        blocking_faults(c) == 0u) {
         float rpm[4];
         control_diff_kinematics(c->linear_cmd_mps, c->angular_cmd_rps,
                                 CTRL_WHEEL_RADIUS_M, CTRL_TRACK_WIDTH_M, rpm);
@@ -648,7 +656,7 @@ void control_tick(ctrl_state_t *c, uint32_t now_ms)
              * commanded rpm as an open-loop estimate (see docs/firmware.md). */
             c->wheel_rpm_meas[i] = r;
         }
-        if (c->susp_fb_valid) {
+        if (c->susp_fb_valid && (c->fault_flags & CTRL_FAULT_SUSPENSION) == 0u) {
             if (c->attitude_loop_enabled && c->imu_valid && c->att.initialized) {
                 const float ip = c->pitch_pid.integral;
                 const float ir = c->roll_pid.integral;
@@ -704,7 +712,7 @@ void control_tick(ctrl_state_t *c, uint32_t now_ms)
                                                                (float)CTRL_SUSP_PWM_MAX));
             }
         } else {
-            /* No suspension height feedback: fail-safe neutral PWM for all wheels. */
+            /* No usable suspension feedback (invalid or latched fault): fail-safe neutral PWM. */
             for (unsigned i = 0; i < CTRL_SUSP_CHANNELS; ++i) {
                 c->susp_pwm[i] = CTRL_SUSP_PWM_NEUTRAL;
                 control_pid_reset(&c->susp_pid[i]);

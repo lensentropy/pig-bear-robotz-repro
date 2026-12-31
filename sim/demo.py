@@ -67,7 +67,7 @@ def run_demo(args: argparse.Namespace) -> int:
             print(f"[demo] goal {goal} is not reachable/free on the demo map", flush=True)
             return 2
         snapped = client.navigation.goal if client.navigation is not None else None
-        print(f"[demo] goal requested {goal} -> A* grid goal {snapped}", flush=True)
+        print(f"[demo] goal requested {goal} -> route goal {snapped}", flush=True)
         client.tick()
         if not client.request_arm():
             print("[demo] arm request failed", flush=True)

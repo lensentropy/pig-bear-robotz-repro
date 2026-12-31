@@ -102,4 +102,4 @@ def test_tank_inspection():
         assert float(r['xy_error_m'])<.1
     for i,goal in enumerate(GOALS,1):
         r=[row for row in data if int(float(row['stop']))==i][-1]
-        assert math.dist(goal,(float(r['x_m']),float(r['y_m'])))<.14
+        assert math.dist(goal,(float(r['x_m']),float(r['y_m'])))<.10

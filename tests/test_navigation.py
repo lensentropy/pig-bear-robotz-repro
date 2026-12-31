@@ -226,7 +226,7 @@ def test_dwa_wall_ahead_never_returns_colliding_trajectory():
 
 def test_dwa_boundary_is_never_crossed():
     gm = GridMap(width=10, height=10, resolution=0.2, origin_x=0.0, origin_y=0.0)  # 2 m x 2 m
-    planner = DWAPlanner(gm)
+    planner = DWAPlanner(gm, DWAConfig(robot_radius_m=.20))
     start = (0.21, 1.0, math.pi)  # facing the left boundary, 1 cm clearance from collision
     assert pose_is_free(gm, start[0], start[1], planner.config.robot_radius_m)
     cmd = planner.plan(start, (1.8, 1.0))
@@ -244,7 +244,7 @@ def test_dwa_boxed_in_pose_only_allows_safe_zero_translation():
         for gx in range(5):
             if (gx, gy) != (2, 2):
                 gm.set_occupied(gx, gy, True)
-    planner = DWAPlanner(gm)
+    planner = DWAPlanner(gm, DWAConfig(robot_radius_m=.20))
     assert not pose_is_free(gm, 0.1, 0.1, 0.2)  # obstacle cell
     start = (1.25, 1.25, 0.0)  # free cell centre; wall at 1.0 / 1.5 -> 0.25 m clearance
     assert pose_is_free(gm, start[0], start[1], planner.config.robot_radius_m)
@@ -386,7 +386,7 @@ def test_controller_invalid_goal_and_goal_snapping():
 
 def test_controller_replans_when_pose_cell_is_inside_inflated_obstacle_band():
     # Robot drove in MANUAL close to obstacle C (cell centre clearance band) but
-    # its continuous pose still clears the 0.20 m footprint.  A* from the raw
+    # its continuous pose still clears the footprint.  A* from the raw
     # pose cell used to fail because all inflated neighbours were blocked.
     gm = default_demo_map()
     controller = NavigationController(gm, replan_interval_s=0.5)
@@ -400,3 +400,13 @@ def test_controller_replans_when_pose_cell_is_inside_inflated_obstacle_band():
         assert len(controller.path) >= 2
         assert math.hypot(controller.path[0][0] - pose[0], controller.path[0][1] - pose[1]) < 0.4
         assert trajectory_is_safe(gm, cmd.trajectory, controller.config.robot_radius_m)
+
+
+def test_chassis_radius_and_unsnapped_target():
+    nav = NavigationController(default_demo_map())
+    assert nav.config.robot_radius_m >= math.hypot(.24, .18)
+    assert nav.config.goal_tolerance_m <= .1
+    assert nav.set_goal(DEFAULT_GOAL)
+    assert nav.goal == DEFAULT_GOAL
+    assert nav.update((0., 0., 0.), 0.).safe
+    assert nav.path[-1] == DEFAULT_GOAL

@@ -30,14 +30,9 @@ Thumbs.db
 *.tmp
 _scratch/
 
-# Keep firmware build summary and verification evidence even though binaries are ignored
-!firmware/build/size.txt
-!firmware/build/build-summary.json
-!docs/screenshots/
-!docs/reference/
-
-
 recordings/
 controls/slprj/
 *.slxc
 docking/results/_pytest/
+embedded/esp32/.pio/
+embedded/esp32/include/bridge_config.h
